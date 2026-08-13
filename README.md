@@ -53,7 +53,6 @@ It was built over a long-running Mongoose Traveller 2E campaign and battle-teste
 </tr>
 </table>
 
-*(Add your own screenshots to `docs/screenshots/` — see the redacted example in this repo's history for a template that hides spoiler-sensitive dashboard widgets.)*
 
 ---
 
