@@ -53,19 +53,18 @@ It was built over a long-running Mongoose Traveller 2E campaign and battle-teste
 </tr>
 </table>
 
-
 ---
 
 ## 🚀 Quick Start
 
 ```bash
-git clone https://github.com/yourname/farhold-os.git
+git clone https://github.com/lappat/farhold-os.git
 cd farhold-os
-cp .env.example .env        # fill in your API keys and data path
-docker compose up -d
 ```
 
-Before your first real session, create your own campaign config — see [`docs/INSTALL.md`](docs/INSTALL.md) for the full walkthrough (campaign roster, tokens, environment variables, Nginx setup, Dockge deployment).
+Farhold OS is designed for a self-hosted Docker deployment with a Node.js API and Nginx serving the web interface. Before first run, create your campaign configuration and deployment settings using the full walkthrough in [`docs/INSTALL.md`](docs/INSTALL.md).
+
+The installation guide covers campaign roster and tokens, optional AI configuration, persistent `/data` storage, Docker/Dockge deployment, and the reference Nginx configuration.
 
 ---
 
@@ -86,9 +85,9 @@ Full technical writeup, including the debugging lessons that shaped these patter
 ```
 farhold-os/
 ├── server/           # Express API, sync engine, RPOS + Antinet modules
-├── html/              # GM console, player pages, RPOS client, shared overlays
-├── docs/              # Install guide, architecture notes
-├── nginx.conf          # Reference reverse-proxy config
+├── html/             # GM console, player pages, RPOS client, shared overlays
+├── docs/             # Install guide, architecture notes, screenshots
+├── nginx.conf        # Reference reverse-proxy config
 └── .gitignore
 ```
 
