@@ -1,0 +1,46 @@
+# ============================================================
+# Farhold OS — .gitignore
+# Exclut : matériel commercial protégé, audio tiers, données
+# opérationnelles vivantes. À placer à la racine du repo.
+# ============================================================
+
+# --- Matériel commercial Mongoose Publishing (PDFs achetés) ---
+# JAMAIS dans un repo public — violation de droits d'auteur directe.
+/pdf/
+*.pdf
+
+# --- Audio tiers (pistes trouvées en ligne, pas de licence claire) ---
+/html/audio/
+/html/intro_vk07/audio/
+/html/march_intro/audio/
+*.mp3
+
+# --- Données opérationnelles / runtime (pas du code, change à chaque session) ---
+/data/
+/data/backups/
+/data/missions/
+*.bak
+*.bak.*
+.htpasswd
+
+# --- Secrets ---
+.env
+*.token
+**/vk7-token*
+
+# --- Standard ---
+node_modules/
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+.DS_Store
+*.log
+
+# ============================================================
+# NOTE: ce fichier bloque la CRÉATION de nouveaux commits avec
+# ces fichiers, mais ne nettoie PAS un historique git existant.
+# Si ces fichiers ont déjà été commités une fois, il faut repartir
+# d'un nouveau repo plutôt que nettoyer l'historique.
+# ============================================================
