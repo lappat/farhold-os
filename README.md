@@ -116,6 +116,8 @@ Full technical writeup, including the debugging lessons that shaped these patter
 
 ```
 farhold-os/
+├── docker-compose.yml # Two services: farhold-api + nginx, ready to run
+├── .env.example        # Copy to .env and fill in before first run
 ├── server/           # Express API, sync engine, RPOS + Antinet modules
 ├── html/              # GM console, player pages, RPOS client, shared overlays
 ├── examples/

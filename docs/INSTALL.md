@@ -107,34 +107,28 @@ tokens, just needed in two places.
 | `ANTHROPIC_API_KEY` | No | Enables AI NPC replies and persona bootstrap. Without it, NPCs simply don't auto-reply. |
 | `CAMPAIGN_NAME` | No | Shown in session exports and PDF recaps. Defaults to "Untitled Campaign". |
 | `CAMPAIGN_SETTING` | No | Same, defaults to "Custom setting". |
-| `DATA_PATH` | Recommended | Where `/data` is mounted on the host — see Docker Compose below. |
+| `DATA_PATH` | Yes | Where `/data` is mounted on the host — see Docker Compose below. |
+| `HTTP_PORT` | No | Host port nginx listens on. Defaults to `8765`. |
+| `PDF_LIBRARY_PATH` | No | Local folder of PDFs served read-only at `/pdf/`. Leave unset to skip. |
 
 ## 4. Docker Compose / Dockge
 
-```yaml
-services:
-  farhold-api:
-    image: node:20-slim
-    working_dir: /app
-    volumes:
-      - ./server:/app
-      - ${DATA_PATH}:/data
-    command: sh -c "npm install --omit=dev && node server.js"
-    environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - CAMPAIGN_NAME=${CAMPAIGN_NAME}
-      - CAMPAIGN_SETTING=${CAMPAIGN_SETTING}
-    restart: unless-stopped
+This repo ships a ready-to-use [`docker-compose.yml`](../docker-compose.yml) at the root — two services, `farhold-api` (Node/Express) and `nginx` (static files + reverse proxy), wired together on Docker's internal network.
+
+```bash
+cp .env.example .env
+# edit .env — at minimum, set DATA_PATH to a folder on your host
+docker compose up -d
 ```
 
-Point nginx at the container's port 3000 for the API, and serve the
-`html/` folder as static files. See `nginx.conf` in this repo for a
-working reference config (auth zones, proxy routes, PDF library mount).
+Key points about the compose file:
+- `farhold-api` is **not** exposed to the host directly — only `nginx` is (on `HTTP_PORT`, default `8765`). All API traffic goes through the reverse proxy, matching `nginx.conf`'s `proxy_pass http://farhold-api:3000`.
+- `DATA_PATH` (from `.env`) is bind-mounted to `/data` inside `farhold-api` — this is where `campaign_config.json`, `campaign_narrative.json`, and all runtime state/mail/chat/notes files live. Create this folder before first run; it's gitignored on purpose (see `.gitignore`).
+- `PDF_LIBRARY_PATH` is optional — leave it unset in `.env` and the compose file falls back to an empty placeholder folder so the stack still starts cleanly.
 
-**Important — nginx allowlist:** if you add any new `/rpos/...` API
-route, you must add it to the nginx `location` regex allowlist or it
-will silently return 403/404. See the comment block at the top of
-`nginx.conf`.
+For **Dockge** specifically: import `docker-compose.yml` as a new stack, or paste its contents into a new stack — Dockge speaks plain Docker Compose syntax natively.
+
+**Important — nginx allowlist:** if you add any new `/rpos/...` or top-level API route, you must add it to the nginx `location` regex allowlist in `nginx.conf` or it will silently return 403/404. See the comment block above each `location ~ ^/...` block in that file.
 
 ## 5. First run
 

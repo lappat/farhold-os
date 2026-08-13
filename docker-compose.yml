@@ -1,0 +1,31 @@
+services:
+  farhold-api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: farhold-api
+    restart: unless-stopped
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - CAMPAIGN_NAME=${CAMPAIGN_NAME}
+      - CAMPAIGN_SETTING=${CAMPAIGN_SETTING}
+    volumes:
+      - ${DATA_PATH}:/data
+    # No ports published to the host on purpose — only nginx is exposed.
+    # farhold-api is reached via the internal Docker network (see nginx.conf,
+    # which proxy_passes to http://farhold-api:3000).
+    expose:
+      - "3000"
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: farhold-nginx
+    restart: unless-stopped
+    depends_on:
+      - farhold-api
+    ports:
+      - "${HTTP_PORT:-8765}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./html:/usr/share/nginx/html:ro
+      - ${PDF_LIBRARY_PATH:-./examples/empty-pdf-dir}:/usr/share/nginx/pdf:ro
