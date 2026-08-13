@@ -13,7 +13,7 @@ Docker environment (tested on Synology + Dockge, but any Docker host works).
 ## 1. Clone the repo
 
 ```bash
-git clone https://github.com/lappat/farhold-os.git
+git clone https://github.com/yourname/farhold-os.git
 cd farhold-os
 ```
 
