@@ -10,7 +10,7 @@
 [![Self-hosted](https://img.shields.io/badge/deploy-self--hosted-orange.svg)]()
 [![Status](https://img.shields.io/badge/status-active--development-yellow.svg)]()
 
-[Features](#-features) · [Screenshots](#-screenshots) · [Quick Start](#-quick-start) · [Architecture](#-architecture) · [Roadmap](#-roadmap)
+[Features](#-features) · [What's in this repo](#-whats-actually-in-this-repo) · [Quick Start](#-quick-start) · [Architecture](#-architecture) · [Roadmap](#-roadmap)
 
 </div>
 
@@ -20,20 +20,57 @@
 
 Farhold OS is a browser-based companion app that runs *alongside* your tabletop session — not a replacement for your VTT, but a persistent, always-on layer for everything that happens **between** the dice rolls: in-character messages, NPC replies, shared lore, mission tracking, and ambient audio, all synced live between the GM and every player at the table.
 
-It was built over a long-running Mongoose Traveller 2E campaign and battle-tested session after session. It's system-agnostic — nothing in the engine is Traveller-specific.
+It was built and battle-tested over a long-running Mongoose Traveller 2E campaign, session after session. It's system-agnostic — nothing in the engine is Traveller-specific.
 
 ---
 
 ## ✨ Features
 
-- **Real-time chat** — Player↔Player and Player↔NPC messaging with typing indicators, fully synced across devices
-- **AI-driven NPCs** — NPCs can reply on their own (draft-for-review or full-auto mode), powered by an LLM with full thread context
-- **GM console** — Approve, edit, or override any AI-generated reply before it reaches players; full manual impersonation mode always available
-- **Shared campaign wiki** — Zettelkasten-style notes with backlinks and a graph view, editable by the GM, browsable by players
-- **Live combat tracker** — Auto-initiative, HP/status tracking, synced projection to player screens
-- **Ambient audio bridge** — Scene-based music/SFX triggers piped straight to Discord via Kenku FM
-- **Self-hosted, zero cloud lock-in** — Runs on your own server (Docker/Dockge friendly); your campaign data never leaves your infrastructure
-- **Mail system** — In-fiction correspondence between PCs, NPCs, and factions, with full history
+This is the full feature set the architecture supports and was designed around — see [**What's actually in this repo**](#-whats-actually-in-this-repo) below for exactly what ships out of the box versus what you build using the same patterns.
+
+### Core engine
+- **Real-time state sync** — any panel, tracker, or dashboard can read/write shared state with automatic race-condition protection (GM and players editing concurrently never silently overwrite each other)
+- **Token-based player auth** — each PC gets a private link, no accounts or passwords to manage
+- **Live presence tracking** — see who's online, what page they're on, auto-detect disconnects
+
+### RPOS — in-fiction communications
+- **Real-time chat** — Player↔Player and Player↔NPC messaging with typing indicators
+- **AI-driven NPCs** — NPCs reply on their own (draft-for-review or full-auto mode), with full thread-history context
+- **GM impersonation console** — approve, edit, or override any AI-generated reply; manual impersonation always available with quick-preset NPCs
+- **Mail system** — in-fiction correspondence between PCs, NPCs, and factions, with full history and MJ broadcast tools
+- **Hidden PCs** — support for secret/late-joining characters, invisible to other players until a narrative reveal
+
+### Antinet — campaign wiki
+- Zettelkasten-style linked notes (CRUD, backlinks, graph view)
+- `[[wiki-link]]` syntax shared with the AI session-recap generator, so AI-written notes plug straight into your wiki
+- MJ-gated — separate auth layer since this is where your spoilers live
+
+### GM toolkit (build-your-own, patterns included)
+The architecture supports building a full GM toolkit on top of the core engine and RPOS/Antinet — this is what a mature Farhold OS deployment looks like in practice:
+- **Campaign dashboard** — live overview: session/chapter counters, group funds, faction reputation, moral tracker, quick links to every tool
+- **Combat tracker** — auto-initiative, HP/status/radiation tracking, synced projection to player screens (**a working example ships in this repo** — see below)
+- **Encounter generator** — quick NPC/encounter rolls with notes and projection
+- **Interactive star map** — travel journal auto-logging jumps/emergences, exportable as markdown
+- **Session-live toolkit** — narrative timers, pause overlays, public shared dice rolls, quick votes, a shared player notebook, an NPC bank generator, AI session-recap generation (player narrative + GM structured notes), auto-snapshots, and a replay timeline
+- **PDF export** — printable player-facing session recaps
+- **Ambient audio bridge** — scene-based music/SFX triggers piped to Discord via Kenku FM
+
+---
+
+## 📦 What's actually in this repo
+
+Full transparency on scope, since the feature list above is broad:
+
+| Included | Not included (build with the same patterns) |
+|---|---|
+| ✅ Core state-sync engine | ⬜ Campaign dashboard |
+| ✅ RPOS (chat, mail, AI NPCs, GM console) | ⬜ Encounter generator |
+| ✅ Antinet (linked notes, backlinks, graph) | ⬜ Interactive star map / travel journal |
+| ✅ One working example: **combat tracker** (`examples/demo-campaign/`) | ⬜ Session-live toolkit (timers, votes, snapshots, replay...) |
+| ✅ Campaign config system (3-tier, see `docs/ARCHITECTURE.md`) | ⬜ PDF export |
+| ✅ Nginx reference config, Docker deployment | ⬜ Ambient audio bridge integration |
+
+The GM toolkit tools were purpose-built for one campaign's exact workflow and are **too tightly coupled to that campaign's content to publish generically as-is** (they're mostly markdown/HTML generators wired to specific narrative data). Rather than ship something you'd have to gut and rebuild anyway, this repo gives you the engine, the messaging/wiki layer, and one clean worked example (the combat tracker) demonstrating the config-driven pattern — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how to extend it into your own dashboard, encounter tools, or whatever your table needs.
 
 ---
 
@@ -41,30 +78,25 @@ It was built over a long-running Mongoose Traveller 2E campaign and battle-teste
 
 <div align="center">
 <img src="docs/screenshots/gm-hub.png" width="800" alt="GM Hub dashboard"/>
-<br><em>GM Hub — campaign dashboard with live status, quick actions, and system modules</em>
+<br><em>GM Hub — campaign dashboard with live status, quick actions, and system modules (from the original deployment this engine was extracted from)</em>
 </div>
 
-<br>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/chat.png" alt="In-fiction chat"/><br><em>Real-time in-fiction chat</em></td>
-<td width="50%"><img src="docs/screenshots/npc-console.png" alt="NPC AI console"/><br><em>AI NPC draft/approval console</em></td>
-</tr>
-</table>
+*(Add your own screenshots to `docs/screenshots/` as you build.)*
 
 ---
 
 ## 🚀 Quick Start
 
 ```bash
-git clone https://github.com/lappat/farhold-os.git
+git clone https://github.com/yourname/farhold-os.git
 cd farhold-os
+cp .env.example .env        # fill in your API keys and data path
+docker compose up -d
 ```
 
-Farhold OS is designed for a self-hosted Docker deployment with a Node.js API and Nginx serving the web interface. Before first run, create your campaign configuration and deployment settings using the full walkthrough in [`docs/INSTALL.md`](docs/INSTALL.md).
+Before your first real session, create your own campaign config — see [`docs/INSTALL.md`](docs/INSTALL.md) for the full walkthrough (campaign roster, tokens, environment variables, Nginx setup, Dockge deployment).
 
-The installation guide covers campaign roster and tokens, optional AI configuration, persistent `/data` storage, Docker/Dockge deployment, and the reference Nginx configuration.
+Then open `examples/demo-campaign/combat.html` to see the config-driven pattern in action — this is the template to follow for any new tool you build.
 
 ---
 
@@ -85,9 +117,11 @@ Full technical writeup, including the debugging lessons that shaped these patter
 ```
 farhold-os/
 ├── server/           # Express API, sync engine, RPOS + Antinet modules
-├── html/             # GM console, player pages, RPOS client, shared overlays
-├── docs/             # Install guide, architecture notes, screenshots
-├── nginx.conf        # Reference reverse-proxy config
+├── html/              # GM console, player pages, RPOS client, shared overlays
+├── examples/
+│   └── demo-campaign/ # Working combat tracker example (config-driven pattern)
+├── docs/              # Install guide, architecture notes
+├── nginx.conf          # Reference reverse-proxy config
 └── .gitignore
 ```
 
@@ -95,6 +129,8 @@ farhold-os/
 
 ## 🗺️ Roadmap
 
+- [ ] Genericized dashboard example (currently GM-toolkit-only, see table above)
+- [ ] Genericized encounter generator example
 - [ ] Per-character direct dossier access from player character sheets
 - [ ] Adventure manager: focus/archive/edit tooling for multi-adventure campaigns
 - [ ] Optional Obsidian/vault export module (removed from core — see `docs/ARCHITECTURE.md`)
@@ -103,7 +139,7 @@ farhold-os/
 
 ## 🤝 Contributing
 
-Issues and PRs welcome. This started as a one-GM passion project, so expect some rough edges — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the patterns to follow before submitting changes.
+Issues and PRs welcome — especially genericized versions of the GM toolkit tools listed above. This started as a one-GM passion project, so expect some rough edges — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the patterns to follow before submitting changes.
 
 ## 📜 License
 
