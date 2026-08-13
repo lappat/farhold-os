@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2713%27%20fill%3D%27%23020912%27%20stroke%3D%27%230a1e34%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2736%27%20r%3D%277%27%20fill%3D%27%2300ff88%27/%3E%3Cpath%20d%3D%27M18%2026%20a20%2020%200%200%201%2028%200%20M12%2018%20a28%2028%200%200%201%2040%200%27%20fill%3D%27none%27%20stroke%3D%27%2300ff88%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RPOS — Authentification</title>
+<link rel="stylesheet" href="css/rpos.css?v=20260713">
+</head>
+<body>
+
+<div class="rpos-boot">
+  <div class="rpos-boot-logo">RPOS</div>
+  <div class="rpos-boot-tagline">Roleplaying Operating System</div>
+  <div class="rpos-boot-version">v1.0 · Farhold OS · Build 20260525</div>
+
+  <div class="rpos-boot-lines" id="boot-lines"></div>
+
+  <div class="rpos-boot-form" id="login-form" style="display:none;">
+    <div class="rpos-boot-form-title">▸ AUTHENTIFICATION REQUISE</div>
+    <input
+      type="text"
+      id="token-input"
+      placeholder="Token d'accès (12 caractères)"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      maxlength="40"
+    >
+    <button class="rpos-btn rpos-btn-primary rpos-btn-full" id="login-btn">CONNEXION</button>
+    <div class="rpos-error" id="login-error"></div>
+  </div>
+</div>
+
+<script src="js/rpos-core.js?v=20260525c"></script>
+<script>
+(function() {
+  const lines = document.getElementById('boot-lines');
+  const form = document.getElementById('login-form');
+  const tokenInput = document.getElementById('token-input');
+  const loginBtn = document.getElementById('login-btn');
+  const errEl = document.getElementById('login-error');
+
+  // Récupérer ?t=TOKEN ou ?next=PATH
+  const params = new URLSearchParams(window.location.search);
+  const urlToken = params.get('t') || params.get('token');
+  const nextPath = params.get('next') || '/rpos/desktop.html';
+
+  // Boot sequence simulée
+  const bootSeq = [
+    { text: 'Initialisation RPOS kernel v1.0', cls: 'ok', delay: 200 },
+    { text: 'Calibration interface holographique...', cls: 'ok', delay: 350 },
+    { text: 'Synchronisation date impériale : 1105', cls: 'ok', delay: 250 },
+    { text: 'Connexion canal sécurisé...', cls: 'ok', delay: 400 },
+    { text: 'Chiffrement AES-MILITAIRE actif', cls: 'ok', delay: 200 },
+    { text: 'Vérification identité opérateur...', cls: 'warn', delay: 600 },
+  ];
+
+  let i = 0;
+  function runBoot() {
+    if (i >= bootSeq.length) {
+      // Boot terminé : afficher form ou auto-login
+      if (urlToken) {
+        // Auto-login si token dans l'URL
+        attemptLogin(urlToken);
+      } else {
+        form.style.display = 'block';
+        tokenInput.focus();
+      }
+      return;
+    }
+    const step = bootSeq[i++];
+    const line = document.createElement('div');
+    line.className = 'rpos-boot-line ' + (step.cls || '');
+    line.textContent = step.text;
+    lines.appendChild(line);
+    setTimeout(runBoot, step.delay);
+  }
+
+  async function attemptLogin(token) {
+    token = (token || '').trim();
+    if (!token) {
+      errEl.textContent = '⚠ Token requis';
+      return;
+    }
+    errEl.textContent = '';
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'CONNEXION...';
+
+    // Ajouter une ligne de boot pour le feedback
+    const line = document.createElement('div');
+    line.className = 'rpos-boot-line';
+    line.textContent = 'Vérification token ' + token.substring(0, 4) + '...';
+    lines.appendChild(line);
+
+    try {
+      const result = await RPOS.login(token);
+      const okLine = document.createElement('div');
+      okLine.className = 'rpos-boot-line ok';
+      okLine.textContent = 'Bienvenue, ' + result.display_name;
+      lines.appendChild(okLine);
+      setTimeout(() => {
+        window.location.href = nextPath;
+      }, 800);
+    } catch (e) {
+      console.error('Login failed:', e);
+      const failLine = document.createElement('div');
+      failLine.className = 'rpos-boot-line fail';
+      failLine.textContent = 'Token invalide ou expiré';
+      lines.appendChild(failLine);
+
+      form.style.display = 'block';
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'CONNEXION';
+      errEl.textContent = '⚠ Token invalide';
+      tokenInput.value = '';
+      tokenInput.focus();
+    }
+  }
+
+  loginBtn.addEventListener('click', () => attemptLogin(tokenInput.value));
+  tokenInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') attemptLogin(tokenInput.value);
+  });
+
+  // Si déjà loggé, redirect direct
+  RPOS_quickCheck();
+  function RPOS_quickCheck() {
+    try {
+      const raw = localStorage.getItem('rpos_session_v1');
+      if (raw && !urlToken) {
+        const s = JSON.parse(raw);
+        if (s && s.token && s.pj_id) {
+          // Session existante : skip boot
+          window.location.href = nextPath;
+          return;
+        }
+      }
+    } catch (e) {}
+    // Sinon, runBoot
+    setTimeout(runBoot, 200);
+  }
+})();
+</script>
+
+</body>
+</html>

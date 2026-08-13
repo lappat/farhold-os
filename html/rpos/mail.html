@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2713%27%20fill%3D%27%23020912%27%20stroke%3D%27%230a1e34%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2736%27%20r%3D%277%27%20fill%3D%27%2300ff88%27/%3E%3Cpath%20d%3D%27M18%2026%20a20%2020%200%200%201%2028%200%20M12%2018%20a28%2028%200%200%201%2040%200%27%20fill%3D%27none%27%20stroke%3D%27%2300ff88%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RPOS — Mail</title>
+<link rel="stylesheet" href="css/rpos.css?v=20260713">
+<style>
+/* Styles spécifiques mail */
+.mail-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--rpos-border);
+  background: var(--rpos-bg-elevated);
+}
+.mail-tab {
+  flex: 1;
+  padding: 12px;
+  text-align: center;
+  font-family: var(--rpos-font-display);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--rpos-text-dim);
+  text-transform: uppercase;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.mail-tab.active {
+  color: var(--rpos-cyan);
+  border-bottom-color: var(--rpos-cyan);
+}
+.mail-tab .count {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  background: var(--rpos-amber);
+  color: var(--rpos-bg);
+  border-radius: 8px;
+  font-size: 9px;
+}
+
+.mail-list { padding: 8px; }
+.mail-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--rpos-text-dim);
+  font-style: italic;
+}
+
+.mail-item {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: var(--rpos-bg-card);
+  border: 1px solid var(--rpos-border);
+  border-radius: var(--rpos-radius);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mail-item:hover { border-color: var(--rpos-cyan); background: var(--rpos-bg-hover); }
+.mail-item.unread { border-left: 4px solid var(--rpos-cyan); }
+.mail-item.unread .mail-item-from { color: var(--rpos-text-bright); font-weight: bold; }
+.mail-item.unread .mail-item-subject { color: var(--rpos-amber); font-weight: bold; }
+
+.mail-item-row1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+  gap: 8px;
+}
+.mail-item-from {
+  font-size: 13px;
+  color: var(--rpos-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.mail-item-time {
+  font-family: var(--rpos-font-mono);
+  font-size: 10px;
+  color: var(--rpos-text-dim);
+  white-space: nowrap;
+}
+.mail-item-subject {
+  font-size: 13px;
+  color: var(--rpos-text);
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-item-preview {
+  font-size: 11px;
+  color: var(--rpos-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-item-mj-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  background: var(--rpos-amber);
+  color: var(--rpos-bg);
+  font-family: var(--rpos-font-mono);
+  font-size: 8px;
+  letter-spacing: 1px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+  font-weight: bold;
+}
+
+/* Vue détail */
+.mail-detail {
+  padding: 12px;
+}
+.mail-detail-subject {
+  font-family: var(--rpos-font-display);
+  font-size: 18px;
+  color: var(--rpos-amber);
+  margin-bottom: 12px;
+  line-height: 1.3;
+}
+.mail-detail-headers {
+  background: var(--rpos-bg-card);
+  border: 1px solid var(--rpos-border);
+  border-radius: var(--rpos-radius);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.mail-detail-headers .row {
+  display: flex;
+  padding: 3px 0;
+  border-bottom: 1px dotted var(--rpos-border);
+}
+.mail-detail-headers .row:last-child { border-bottom: none; }
+.mail-detail-headers .label {
+  width: 60px;
+  font-family: var(--rpos-font-mono);
+  font-size: 10px;
+  color: var(--rpos-cyan);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.mail-detail-headers .val {
+  flex: 1;
+  color: var(--rpos-text);
+}
+.mail-detail-body {
+  background: var(--rpos-bg-card);
+  border-left: 4px solid var(--rpos-cyan);
+  padding: 16px;
+  border-radius: var(--rpos-radius);
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--rpos-text);
+}
+.mail-detail-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+/* Compose */
+.mail-compose .rpos-field { margin-bottom: 10px; }
+.recipients-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+@media (min-width: 500px) {
+  .recipients-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.recipient-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--rpos-bg);
+  border: 1px solid var(--rpos-border-bright);
+  border-radius: var(--rpos-radius);
+  cursor: pointer;
+  font-size: 12px;
+  user-select: none;
+}
+.recipient-chip.selected {
+  background: rgba(0, 200, 255, 0.15);
+  border-color: var(--rpos-cyan);
+  color: var(--rpos-cyan);
+}
+.recipient-chip input[type="checkbox"] {
+  pointer-events: none;
+  margin: 0;
+}
+
+/* ── Polish visuel (additif) ── */
+::selection{background:rgba(0,200,255,.28);color:#eaf6ff;}
+*{scrollbar-width:thin;scrollbar-color:#1a3050 #030a12;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:#030a12;}
+::-webkit-scrollbar-thumb{background:#12283f;border-radius:5px;border:2px solid #030a12;}
+::-webkit-scrollbar-thumb:hover{background:#1d3f60;}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="../sync.js"></script>
+<script src="../farhold-mission.js"></script>
+<script src="js/rpos-core.js?v=20260525c"></script>
+<script src="js/rpos-mail.js?v=20260525c"></script>
+<script>
+(function() {
+  if (!RPOS.init()) return;
+  RPOSMail.boot(document.getElementById('root'));
+})();
+</script>
+
+</body>
+</html>

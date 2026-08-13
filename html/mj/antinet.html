@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antinet — Farhold OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --amber:#ffaa00; --cyan:#00c8ff; --violet:#c080ff;
+    --green:#00ff88; --coral:#e04060; --orange:#ff8040;
+    --bg:#0a0e14; --panel:rgba(20,26,38,0.65); --border:rgba(255,255,255,0.08);
+  }
+  *{box-sizing:border-box;}
+  @keyframes farholdBgFade{from{opacity:0}to{opacity:1}}
+  /* ── Background immersif (additif) — image + nébuleuses existantes par-dessus ── */
+  body::before{
+    content:'';position:fixed;inset:0;z-index:-1;
+    animation:farholdBgFade .8s ease-out;
+    background:
+      radial-gradient(ellipse at center, rgba(3,8,16,.42) 0%, rgba(3,8,16,.74) 55%, rgba(2,6,12,.9) 100%),
+      url('/assets/bg/antinetbckg.webp?v=20260731') center/cover no-repeat,
+      var(--bg);
+  }
+  body{
+    margin:0; min-height:100vh; background:
+      radial-gradient(ellipse at 20% 0%, rgba(192,128,255,0.10), transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(0,200,255,0.08), transparent 50%),
+      transparent;
+    color:#e8ecf4; font-family:'Rajdhani',sans-serif;
+  }
+  /* ── Polish visuel (additif) ── */
+  ::selection{background:rgba(0,200,255,.28);color:#eaf6ff;}
+  *{scrollbar-width:thin;scrollbar-color:#1a3050 #030a12;}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-track{background:#030a12;}
+  ::-webkit-scrollbar-thumb{background:#12283f;border-radius:5px;border:2px solid #030a12;}
+  ::-webkit-scrollbar-thumb:hover{background:#1d3f60;}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+  }
+  header{
+    padding:20px 24px 16px; border-bottom:1px solid var(--border);
+    background:rgba(10,14,20,0.5); backdrop-filter:blur(12px);
+    position:sticky; top:0; z-index:10;
+  }
+  h1{
+    font-family:'Orbitron',sans-serif; font-weight:700; font-size:1.3rem;
+    margin:0 0 4px; letter-spacing:0.06em;
+    background:linear-gradient(90deg,var(--violet),var(--cyan));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:#8894a8; font-size:0.85rem; font-family:'JetBrains Mono',monospace;}
+  .toolbar{
+    display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center;
+  }
+  input, select, textarea{
+    background:rgba(255,255,255,0.04); border:1px solid var(--border);
+    color:#e8ecf4; border-radius:8px; padding:9px 12px;
+    font-family:'Rajdhani',sans-serif; font-size:0.95rem;
+  }
+  input:focus, select:focus, textarea:focus{outline:none; border-color:var(--cyan);}
+  #search{flex:1; min-width:160px;}
+  select{cursor:pointer;}
+  button{
+    font-family:'Rajdhani',sans-serif; font-weight:600; font-size:0.9rem;
+    border:1px solid var(--border); border-radius:8px; padding:9px 16px;
+    cursor:pointer; transition:all .15s; background:rgba(255,255,255,0.04); color:#e8ecf4;
+  }
+  button:hover{border-color:var(--cyan); background:rgba(0,200,255,0.08);}
+  button.primary{
+    background:linear-gradient(90deg,var(--violet),var(--cyan)); color:#0a0e14; border:none;
+  }
+  button.danger:hover{border-color:var(--coral); background:rgba(224,64,96,0.12); color:var(--coral);}
+  #btnSeedBasics{border-color:rgba(0,255,136,0.3); color:#9ff0c8; background:rgba(0,255,136,0.06);}
+  #btnSeedBasics:hover:not(:disabled){background:rgba(0,255,136,0.16); border-color:var(--green);}
+  #btnSeedBasics:disabled{opacity:0.5; cursor:default;}
+
+  /* ── Capture rapide (Lot 3) — toujours visible, style QuickAdd ── */
+  #quickCapture{
+    display:flex; gap:8px; align-items:center; margin-top:10px;
+    background:rgba(255,170,0,0.05); border:1px solid rgba(255,170,0,0.25);
+    border-radius:8px; padding:6px 10px;
+  }
+  #quickCapture .qc-icon{color:var(--amber); font-size:0.95rem; flex-shrink:0;}
+  #qcInput{
+    flex:1; min-width:120px; background:transparent; border:none; padding:5px 4px;
+    font-size:0.9rem; color:#e8ecf4;
+  }
+  #qcInput:focus{outline:none;}
+  #qcType{
+    background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px;
+    padding:5px 8px; font-size:0.78rem; color:#c8d0dc;
+  }
+  #qcSubmit{
+    padding:6px 14px; font-size:0.8rem; background:rgba(255,170,0,0.15);
+    border-color:rgba(255,170,0,0.4); color:#ffcf80;
+  }
+  #qcSubmit:hover{background:rgba(255,170,0,0.28); border-color:var(--amber);}
+  #qcStatus{font-size:0.72rem; color:#5a6478; font-family:'JetBrains Mono',monospace; white-space:nowrap;}
+
+  /* ── Vues sauvegardées (Lot 4) — filtres épinglés ── */
+  #savedViews{
+    display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:10px;
+  }
+  #savedViews .sv-label{
+    font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:#5a6478; margin-right:2px;
+  }
+  .view-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    background:rgba(192,128,255,0.08); border:1px solid rgba(192,128,255,0.25);
+    color:#d8c0ff; border-radius:14px; padding:4px 6px 4px 12px;
+    font-size:0.78rem; cursor:pointer; transition:all .15s;
+  }
+  .view-pill:hover{background:rgba(192,128,255,0.18); border-color:var(--violet);}
+  .view-pill.active{background:var(--violet); color:#0a0e14; border-color:var(--violet);}
+  .view-pill .vp-del{
+    background:none; border:none; color:inherit; opacity:0.55; padding:2px 4px;
+    font-size:0.85rem; cursor:pointer; border-radius:50%;
+  }
+  .view-pill .vp-del:hover{opacity:1; background:rgba(0,0,0,0.15);}
+  #btnSaveView{
+    font-size:0.78rem; padding:5px 12px; background:rgba(255,255,255,0.03);
+    border:1px dashed var(--border); color:#8894a8;
+  }
+  #btnSaveView:hover{border-color:var(--violet); color:#d8c0ff; background:rgba(192,128,255,0.06);}
+
+  /* ── Menu de modèles (Lot 3) — dropdown additif à côté de "+ Nouvelle fiche" ── */
+  #newNoteGroup{position:relative; display:inline-flex;}
+  #btnNewCaret{
+    padding:9px 10px; border-left:1px solid rgba(255,255,255,0.15);
+    background:linear-gradient(90deg,var(--violet),var(--cyan)); color:#0a0e14; border-top:none; border-right:none; border-bottom:none;
+    border-radius:0 8px 8px 0; margin-left:-1px;
+  }
+  #btnNew{border-radius:8px 0 0 8px;}
+  #templateMenu{
+    display:none; position:absolute; top:calc(100% + 6px); right:0; z-index:50;
+    background:#141a26; border:1px solid var(--border); border-radius:8px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.5); padding:6px; min-width:200px;
+  }
+  #templateMenu.open{display:block;}
+  #templateMenu button{
+    display:block; width:100%; text-align:left; background:none; border:none;
+    padding:8px 10px; border-radius:5px; font-size:0.85rem; color:#dbe2ec;
+  }
+  #templateMenu button:hover{background:rgba(0,200,255,0.1); border-color:transparent;}
+  #templateMenu .tm-desc{display:block; font-size:0.68rem; color:#5a6478; font-weight:400; margin-top:1px;}
+  main{padding:24px; max-width:1100px; margin:0 auto;}
+  #grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:16px; margin-top:6px;
+  }
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:14px;
+    padding:16px; backdrop-filter:blur(10px); cursor:pointer;
+    transition:transform .15s, border-color .15s; animation:fadeIn .4s ease;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .card:hover{transform:translateY(-2px); border-color:var(--violet);}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .card h3{margin:0; font-size:1.02rem; font-weight:600; color:#f0f2f8;}
+  .type-badge{
+    font-family:'JetBrains Mono',monospace; font-size:0.68rem; padding:3px 8px;
+    border-radius:20px; white-space:nowrap; text-transform:uppercase; letter-spacing:0.04em;
+  }
+  .type-npc{background:rgba(0,255,136,0.12); color:var(--green); border:1px solid rgba(0,255,136,0.3);}
+  .type-lieu{background:rgba(0,200,255,0.12); color:var(--cyan); border:1px solid rgba(0,200,255,0.3);}
+  .type-lore{background:rgba(192,128,255,0.12); color:var(--violet); border:1px solid rgba(192,128,255,0.3);}
+  .type-thread{background:rgba(255,170,0,0.12); color:var(--amber); border:1px solid rgba(255,170,0,0.3);}
+  .type-note{background:rgba(255,255,255,0.08); color:#aab4c4; border:1px solid var(--border);}
+  .card p{margin:0; font-size:0.85rem; color:#aab4c4; line-height:1.4; max-height:4.2em; overflow:hidden;}
+  .tags{display:flex; flex-wrap:wrap; gap:5px;}
+  .tag{
+    font-family:'JetBrains Mono',monospace; font-size:0.68rem; padding:2px 8px;
+    border-radius:6px; background:rgba(255,255,255,0.05); color:#8894a8;
+  }
+  .liens-count{font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:#5a6478;}
+  #empty{color:#5a6478; text-align:center; padding:60px 20px; font-family:'JetBrains Mono',monospace;}
+
+  /* Panneau détail / édition */
+  #overlay{
+    position:fixed; inset:0; background:rgba(5,7,12,0.75); backdrop-filter:blur(4px);
+    display:none; align-items:flex-start; justify-content:center; z-index:100; padding:40px 16px; overflow-y:auto;
+  }
+  #overlay.open{display:flex;}
+  #panel{
+    background:#111722; border:1px solid var(--border); border-radius:16px;
+    max-width:640px; width:100%; padding:24px; animation:fadeIn .25s ease;
+  }
+  #panel .row{display:flex; gap:10px; margin-bottom:12px;}
+  #panel label{font-size:0.78rem; color:#8894a8; font-family:'JetBrains Mono',monospace; display:block; margin-bottom:5px;}
+  #panel input, #panel select, #panel textarea{width:100%;}
+  #panel textarea{min-height:180px; resize:vertical; font-family:'Rajdhani',sans-serif; line-height:1.5;}
+  .hint{font-size:0.75rem; color:#5a6478; margin-top:4px;}
+
+  /* ── Suggestions de fiches liées par IA (Lot 5) ── */
+  #btnSuggestLinks{
+    margin-top:8px; font-size:0.8rem; padding:6px 14px;
+    background:rgba(0,200,255,0.08); border:1px solid rgba(0,200,255,0.3); color:#8fd8ff;
+  }
+  #btnSuggestLinks:hover{background:rgba(0,200,255,0.18); border-color:var(--cyan);}
+  #btnSuggestLinks:disabled{opacity:0.5; cursor:default;}
+  #linkSuggestions{margin-top:8px; display:none;}
+  #linkSuggestions.show{display:block;}
+  #lsStatus{font-size:0.75rem; color:#5a6478; font-family:'JetBrains Mono',monospace; margin-bottom:6px;}
+  .suggestion-chip{
+    display:inline-flex; align-items:center; gap:6px; margin:0 6px 6px 0;
+    background:rgba(0,255,136,0.07); border:1px solid rgba(0,255,136,0.3);
+    color:#9ff0c8; border-radius:14px; padding:5px 12px; font-size:0.78rem; cursor:pointer;
+  }
+  .suggestion-chip:hover{background:rgba(0,255,136,0.16); border-color:var(--green);}
+  .suggestion-chip .sc-raison{color:#5a8a72; font-size:0.72rem;}
+  .suggestion-chip.used{opacity:0.4; cursor:default; text-decoration:line-through;}
+  .panel-actions{display:flex; justify-content:space-between; margin-top:16px; gap:8px;}
+  .backlinks-box{
+    margin-top:16px; padding:12px; border:1px solid var(--border); border-radius:10px;
+    background:rgba(255,255,255,0.02);
+  }
+  .backlinks-box h4{
+    margin:0 0 8px; font-size:0.78rem; color:#8894a8; font-family:'JetBrains Mono',monospace;
+    text-transform:uppercase; letter-spacing:0.05em;
+  }
+  .backlink-item{
+    font-size:0.85rem; color:var(--cyan); cursor:pointer; padding:4px 0;
+  }
+  .backlink-item:hover{text-decoration:underline;}
+  .empty-backlinks{font-size:0.8rem; color:#5a6478; font-style:italic;}
+
+  /* Vue lecture (Phase B) */
+  .view-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;}
+  .view-top h2{margin:0; font-size:1.2rem; font-weight:700; color:#f0f2f8; font-family:'Orbitron',sans-serif; letter-spacing:0.02em;}
+  .rendered-content{
+    line-height:1.7; font-size:0.95rem; color:#dbe2ee; margin:4px 0 14px; white-space:normal;
+  }
+  .wikilink{
+    color:var(--cyan); cursor:pointer; border-bottom:1px dotted var(--cyan); padding-bottom:1px;
+  }
+  .wikilink:hover{background:rgba(0,200,255,0.08); border-radius:3px;}
+  .wikilink.broken{
+    color:#5a6478; border-bottom:1px dotted #5a6478; cursor:default;
+  }
+  .wikilink.broken:hover{background:none;}
+  .view-tags{margin-bottom:4px;}
+
+  /* Vue graphe (Phase C) */
+  #graphOverlay{
+    position:fixed; inset:0; background:rgba(5,7,12,0.92); backdrop-filter:blur(6px);
+    display:none; flex-direction:column; z-index:200;
+  }
+  #graphOverlay.open{display:flex;}
+  #graphHeader{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:12px;
+  }
+  #graphHeader h2{
+    margin:0; font-family:'Orbitron',sans-serif; font-size:1rem; color:#f0f2f8; letter-spacing:0.04em;
+  }
+  #graphLegend{display:flex; gap:14px; flex-wrap:wrap; font-size:0.78rem; color:#aab4c4; font-family:'JetBrains Mono',monospace;}
+  .legend-dot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle;}
+  #graphCanvas{flex:1; width:100%; cursor:grab; touch-action:none;}
+  #graphEmpty{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    color:#5a6478; font-family:'JetBrains Mono',monospace; text-align:center; display:none;
+  }
+
+  /* ── Tableau d'enquête (persistant — Lot 2) ── */
+  #boardOverlay{
+    position:fixed; inset:0; background:rgba(5,7,12,0.92); backdrop-filter:blur(6px);
+    display:none; flex-direction:column; z-index:200;
+  }
+  #boardOverlay.open{display:flex;}
+  #boardHeader{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:12px;
+  }
+  #boardHeader h2{
+    margin:0; font-family:'Orbitron',sans-serif; font-size:1rem; color:#f0f2f8; letter-spacing:0.04em;
+  }
+  #boardActions{display:flex; gap:8px; align-items:center;}
+  #boardActions button{
+    font-family:'JetBrains Mono',monospace; font-size:0.75rem; padding:6px 12px;
+    background:rgba(255,255,255,0.06); border:1px solid var(--border); color:#c8d0dc;
+    border-radius:4px; cursor:pointer;
+  }
+  #boardActions button.active{background:#7a2020; border-color:#c04040; color:#ffd8d8;}
+  #boardActions button:hover{background:rgba(255,255,255,0.12);}
+  #boardStatus{font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:#5a6478;}
+  #boardWrap{
+    flex:1; position:relative; overflow:auto;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(90,60,30,0.18), transparent 45%),
+      radial-gradient(circle at 75% 65%, rgba(70,45,20,0.15), transparent 50%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, transparent 1px, transparent 3px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, transparent 1px, transparent 3px),
+      #241a12;
+  }
+  #boardCanvas{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+  #boardSurface{position:relative; width:2400px; height:1400px;}
+  #boardEmpty{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    color:#8a7860; font-family:'JetBrains Mono',monospace; text-align:center;
+    width:340px; line-height:1.6;
+  }
+  .board-card{
+    position:absolute; width:170px; min-height:70px; padding:10px 12px 8px;
+    background:#f4ecd8; color:#2a2418; border-radius:2px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.3) inset;
+    font-family:'Rajdhani',sans-serif; cursor:grab; user-select:none;
+    transition:box-shadow .15s;
+  }
+  .board-card:active{cursor:grabbing; box-shadow:0 10px 22px rgba(0,0,0,0.6);}
+  .board-card.connecting{outline:2px solid #ff4040; outline-offset:2px;}
+  .board-card .pin{
+    position:absolute; top:-7px; left:50%; transform:translateX(-50%);
+    width:12px; height:12px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffd080, #b85a1a 70%);
+    box-shadow:0 2px 4px rgba(0,0,0,0.5);
+  }
+  .board-card .bc-title{
+    font-family:'JetBrains Mono',monospace; font-weight:600; font-size:0.78rem;
+    margin-bottom:3px; line-height:1.25;
+  }
+  .board-card .bc-type{
+    display:inline-block; font-size:0.62rem; letter-spacing:0.04em; text-transform:uppercase;
+    padding:1px 6px; border-radius:8px; margin-bottom:4px; color:#fff;
+  }
+  .board-card .bc-excerpt{font-size:0.72rem; color:#4a4030; line-height:1.35;}
+  .board-card .bc-unpin{
+    position:absolute; top:2px; right:4px; font-size:0.7rem; color:#8a7860;
+    background:none; border:none; cursor:pointer; padding:2px;
+  }
+  .board-card .bc-unpin:hover{color:#c04040;}
+  #boardPicker{
+    position:fixed; inset:0; background:rgba(5,7,12,0.85); z-index:210;
+    display:none; align-items:center; justify-content:center;
+  }
+  #boardPicker.open{display:flex;}
+  #boardPickerPanel{
+    width:min(480px,90vw); max-height:70vh; overflow:auto;
+    background:#141a26; border:1px solid var(--border); border-radius:8px; padding:16px;
+  }
+  #boardPickerPanel h3{margin:0 0 10px; font-family:'Orbitron',sans-serif; font-size:0.85rem; color:#f0f2f8;}
+  .picker-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:8px 10px; border-radius:4px; margin-bottom:4px; background:rgba(255,255,255,0.03);
+  }
+  .picker-row button{
+    font-family:'JetBrains Mono',monospace; font-size:0.7rem; padding:4px 10px;
+    background:rgba(0,200,255,0.12); border:1px solid rgba(0,200,255,0.3); color:#8fd8ff;
+    border-radius:4px; cursor:pointer;
+  }
+  .picker-row button:disabled{opacity:0.35; cursor:default;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🕸️ ANTINET — Notes de campagne</h1>
+  <div class="sub">FARHOLD OS · Fiches atomiques liées, backlinks, graphe de campagne</div>
+  <div class="toolbar">
+    <input id="search" type="text" placeholder="Rechercher (titre, contenu, tag)...">
+    <select id="filterType">
+      <option value="">Tous les types</option>
+      <option value="npc">PNJ</option>
+      <option value="lieu">Lieu</option>
+      <option value="lore">Lore</option>
+      <option value="thread">Fil narratif</option>
+      <option value="note">Note</option>
+    </select>
+    <select id="filterTag"><option value="">Tous les tags</option></select>
+    <button id="btnGraph">🕸️ Vue graphe</button>
+    <button id="btnBoard">📌 Tableau d'enquête</button>
+    <div id="newNoteGroup">
+      <button class="primary" id="btnNew">+ Nouvelle fiche</button>
+      <button class="primary" id="btnNewCaret" title="Modèles de fiche">▾</button>
+      <div id="templateMenu">
+        <button data-tpl="npc">👤 PNJ<span class="tm-desc">Rôle, motivation, lien</span></button>
+        <button data-tpl="lieu">📍 Lieu<span class="tm-desc">Système, ambiance, ce qu'on y trouve</span></button>
+        <button data-tpl="rumeur">👂 Rumeur / Indice<span class="tm-desc">Source, fiabilité, implication</span></button>
+        <button data-tpl="lore">📖 Lore<span class="tm-desc">Ce qu'on sait / ce qui reste flou</span></button>
+        <button data-tpl="thread">🧵 Fil narratif<span class="tm-desc">Statut, prochaine étape, PNJ liés</span></button>
+        <button data-tpl="vierge">▫️ Vierge<span class="tm-desc">Comme avant, page blanche</span></button>
+      </div>
+    </div>
+    <button id="btnSeedBasics" title="Ajoute les fiches de base de la campagne (PJ, missions, lore) — sans jamais écraser une fiche existante">🌱 Fiches de base</button>
+    <span id="seedStatus" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#5a6478;"></span>
+  </div>
+  <div id="quickCapture">
+    <span class="qc-icon">⚡</span>
+    <input id="qcInput" type="text" placeholder="Capture rapide — tape une idée et Entrée pour l'enregistrer immédiatement...">
+    <select id="qcType">
+      <option value="note">Note</option>
+      <option value="npc">PNJ</option>
+      <option value="lieu">Lieu</option>
+      <option value="lore">Lore</option>
+      <option value="thread">Fil narratif</option>
+    </select>
+    <button id="qcSubmit">Capturer</button>
+    <span id="qcStatus"></span>
+  </div>
+  <div id="savedViews">
+    <span class="sv-label">📚 Vues :</span>
+    <!-- pills injectées ici par renderViews() -->
+    <button id="btnSaveView">+ Sauvegarder cette vue</button>
+  </div>
+</header>
+
+<main>
+  <div id="grid"></div>
+  <div id="empty" style="display:none;">Aucune fiche pour le moment. Crée la première.</div>
+</main>
+
+<div id="overlay">
+  <div id="panel">
+
+    <!-- VUE LECTURE (Phase B) : liens [[...]] rendus cliquables -->
+    <div id="viewPane" style="display:none;">
+      <div class="view-top">
+        <h2 id="vTitre"></h2>
+        <span class="type-badge" id="vType"></span>
+      </div>
+      <div class="rendered-content" id="vContenu"></div>
+      <div class="tags view-tags" id="vTags"></div>
+
+      <div class="backlinks-box" id="backlinksBoxView">
+        <h4>Fiches qui pointent ici</h4>
+        <div id="backlinksListView"></div>
+      </div>
+
+      <div class="panel-actions">
+        <button class="danger" id="btnDeleteView">Supprimer</button>
+        <div style="flex:1;"></div>
+        <button id="btnCloseView">Fermer</button>
+        <button class="primary" id="btnEdit">✎ Modifier</button>
+      </div>
+    </div>
+
+    <!-- VUE ÉDITION -->
+    <div id="editPane">
+      <div class="row">
+        <div style="flex:2;">
+          <label>Titre</label>
+          <input id="fTitre" type="text" placeholder="Ex: Nom du PNJ">
+        </div>
+        <div style="flex:1;">
+          <label>Type</label>
+          <select id="fType">
+            <option value="npc">PNJ</option>
+            <option value="lieu">Lieu</option>
+            <option value="lore">Lore</option>
+            <option value="thread">Fil narratif</option>
+            <option value="note">Note</option>
+          </select>
+        </div>
+      </div>
+      <label>Contenu</label>
+      <textarea id="fContenu" placeholder="Écris ta fiche ici. Utilise [[Titre d'une autre fiche]] pour créer un lien."></textarea>
+      <div class="hint">Les liens [[Titre exact]] sont résolus automatiquement à l'enregistrement et deviendront cliquables en vue lecture.</div>
+      <button id="btnSuggestLinks">💡 Suggérer des liens</button>
+      <div id="linkSuggestions">
+        <div id="lsStatus"></div>
+        <div id="lsChips"></div>
+      </div>
+      <label style="margin-top:12px;">Tags (séparés par des virgules)</label>
+      <input id="fTags" type="text" placeholder="ex: faction, npc, secret">
+
+      <div class="panel-actions">
+        <button class="danger" id="btnDelete" style="display:none;">Supprimer</button>
+        <div style="flex:1;"></div>
+        <button id="btnCancel">Annuler</button>
+        <button class="primary" id="btnSave">Enregistrer</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="graphOverlay">
+  <div id="graphHeader">
+    <h2>🕸️ Réseau de fiches</h2>
+    <div id="graphLegend">
+      <span><span class="legend-dot" style="background:var(--green);"></span>PNJ</span>
+      <span><span class="legend-dot" style="background:var(--cyan);"></span>Lieu</span>
+      <span><span class="legend-dot" style="background:var(--violet);"></span>Lore</span>
+      <span><span class="legend-dot" style="background:var(--amber);"></span>Fil narratif</span>
+      <span><span class="legend-dot" style="background:#aab4c4;"></span>Note</span>
+    </div>
+    <button id="btnCloseGraph">✕ Fermer</button>
+  </div>
+  <div style="position:relative; flex:1;">
+    <canvas id="graphCanvas"></canvas>
+    <div id="graphEmpty">Aucune fiche à afficher.<br>Crée quelques fiches liées pour voir le réseau.</div>
+  </div>
+</div>
+
+<!-- ── Tableau d'enquête (persistant — Lot 2) ── -->
+<div id="boardOverlay">
+  <div id="boardHeader">
+    <h2>📌 Tableau d'enquête</h2>
+    <div id="boardActions">
+      <button id="btnBoardAdd">+ Épingler une fiche</button>
+      <button id="btnBoardLink">🧵 Relier (clic-clic)</button>
+      <span id="boardStatus"></span>
+    </div>
+    <button id="btnCloseBoard">✕ Fermer</button>
+  </div>
+  <div id="boardWrap">
+    <div id="boardSurface">
+      <canvas id="boardCanvas"></canvas>
+      <!-- cartes .board-card injectées ici -->
+    </div>
+    <div id="boardEmpty" style="display:none;">Tableau vide.<br>Clique <strong>+ Épingler une fiche</strong> pour commencer à enquêter.</div>
+  </div>
+</div>
+
+<div id="boardPicker">
+  <div id="boardPickerPanel">
+    <h3>Épingler une fiche au tableau</h3>
+    <div id="boardPickerList"></div>
+  </div>
+</div>
+
+<script>
+const API = '/api/antinet';
+let notes = [];
+let currentId = null;
+let currentNote = null;
+let indexByTitle = {}; // titre (lowercase) -> id, construit sur TOUTES les fiches (non filtrées)
+
+async function refreshIndex() {
+  const data = await api('/notes');
+  indexByTitle = {};
+  (data.notes || []).forEach(n => { indexByTitle[(n.titre || '').trim().toLowerCase()] = n.id; });
+}
+
+// Transforme le contenu brut (avec [[Titre]]) en HTML sûr avec liens cliquables.
+// Un lien est cliquable seulement si son titre correspond exactement à une fiche existante ;
+// sinon il est affiché en gris, non cliquable ("lien brisé").
+function renderContentHTML(contenu) {
+  const escaped = esc(contenu || '');
+  const withLinks = escaped.replace(/\[\[([^\]]+)\]\]/g, (full, titreBrut) => {
+    const titre = titreBrut.trim();
+    const id = indexByTitle[titre.toLowerCase()];
+    if (id) {
+      return `<span class="wikilink" onclick="openNote('${id}')">${titre}</span>`;
+    }
+    return `<span class="wikilink broken" title="Aucune fiche ne correspond à ce titre">${titre}</span>`;
+  });
+  return withLinks.replace(/\n/g, '<br>');
+}
+
+// Même token MJ que RPOS (voir rpos_routes.js / mj_rpos_overlay.js) —
+// nécessaire car /api/antinet/* contient les secrets complets de
+// campagne et exige désormais une authentification MJ (cf. gate
+// côté serveur dans antinet_routes.js).
+// Lu depuis window.FarholdConfig.mjToken (défini dans ta config de
+// campagne), jamais codé en dur ici.
+const MJ_TOKEN = (window.FarholdConfig && window.FarholdConfig.mjToken) || '';
+
+async function api(path, opts) {
+  // Header + repli en query string : nginx ne forwarde pas toujours
+  // les headers custom (même pattern de transport que RPOS).
+  const sep = path.includes('?') ? '&' : '?';
+  const res = await fetch(API + path + sep + 'token=' + encodeURIComponent(MJ_TOKEN), {
+    headers: {'Content-Type':'application/json', 'X-MJ-Token': MJ_TOKEN},
+    ...opts
+  });
+  if (res.status === 401) {
+    console.error('[antinet] accès refusé — token MJ manquant ou invalide');
+  }
+  return res.json();
+}
+
+async function loadNotes() {
+  const params = new URLSearchParams();
+  const q = document.getElementById('search').value.trim();
+  const type = document.getElementById('filterType').value;
+  const tag = document.getElementById('filterTag').value;
+  if (q) params.set('q', q);
+  if (type) params.set('type', type);
+  if (tag) params.set('tag', tag);
+  const data = await api('/notes?' + params.toString());
+  notes = data.notes || [];
+  render();
+}
+
+async function loadTags() {
+  const data = await api('/tags');
+  const sel = document.getElementById('filterTag');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Tous les tags</option>' +
+    (data.tags || []).map(t => `<option value="${escAttr(t)}">${esc(t)}</option>`).join('');
+  sel.value = current;
+}
+
+function esc(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escAttr(s){ return esc(s); }
+
+function render() {
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  if (!notes.length) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = notes.map(n => `
+    <div class="card" onclick="openNote('${n.id}')">
+      <div class="card-top">
+        <h3>${esc(n.titre)}</h3>
+        <span class="type-badge type-${n.type}">${esc(n.type)}</span>
+      </div>
+      <p>${esc((n.contenu||'').replace(/\[\[([^\]]+)\]\]/g,'$1'))}</p>
+      <div class="tags">${(n.tags||[]).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>
+      <div class="liens-count">🔗 ${(n.liens||[]).length} lien(s) sortant(s)</div>
+    </div>
+  `).join('');
+}
+
+function openOverlay(){ document.getElementById('overlay').classList.add('open'); }
+function closeOverlay(){ document.getElementById('overlay').classList.remove('open'); }
+
+function showViewPane() {
+  document.getElementById('viewPane').style.display = 'block';
+  document.getElementById('editPane').style.display = 'none';
+}
+function showEditPane() {
+  document.getElementById('viewPane').style.display = 'none';
+  document.getElementById('editPane').style.display = 'block';
+  document.getElementById('linkSuggestions').classList.remove('show');
+  document.getElementById('lsChips').innerHTML = '';
+  document.getElementById('lsStatus').textContent = '';
+}
+
+// Nouvelle fiche : on va directement en édition
+function newNote() {
+  currentId = null;
+  currentNote = null;
+  document.getElementById('fTitre').value = '';
+  document.getElementById('fType').value = 'note';
+  document.getElementById('fContenu').value = '';
+  document.getElementById('fTags').value = '';
+  document.getElementById('btnDelete').style.display = 'none';
+  showEditPane();
+  openOverlay();
+}
+
+// ── Modèles de fiche rapide (Lot 3) — squelettes pré-remplis, additif ──
+// Ne remplace pas newNote() (la "Vierge" du menu fait exactement la même
+// chose) : juste des points de départ structurés pour aller plus vite
+// en pleine session, sans casser le rythme de jeu.
+const TEMPLATES = {
+  npc: {
+    type: 'npc', tags: '',
+    contenu: "**Rôle :** \n**Motivation :** \n**Lien :** [[]]\n"
+  },
+  lieu: {
+    type: 'lieu', tags: '',
+    contenu: "**Système / secteur :** \n**Ambiance :** \n**Ce qu'on y trouve :** \n"
+  },
+  rumeur: {
+    type: 'note', tags: 'rumeur',
+    contenu: "**Source :** \n**Fiabilité :** incertaine\n**Ce que ça implique :** \n"
+  },
+  lore: {
+    type: 'lore', tags: '',
+    contenu: "**Ce qu'on sait :** \n**Ce qui reste flou :** \n**Lié à :** [[]]\n"
+  },
+  thread: {
+    type: 'thread', tags: '',
+    contenu: "**Statut :** en cours\n**Prochaine étape :** \n**PNJ impliqués :** [[]]\n"
+  }
+};
+
+function newNoteFromTemplate(tpl) {
+  document.getElementById('templateMenu').classList.remove('open');
+  if (tpl === 'vierge' || !TEMPLATES[tpl]) { newNote(); return; }
+  const t = TEMPLATES[tpl];
+  currentId = null;
+  currentNote = null;
+  document.getElementById('fTitre').value = '';
+  document.getElementById('fType').value = t.type;
+  document.getElementById('fContenu').value = t.contenu;
+  document.getElementById('fTags').value = t.tags;
+  document.getElementById('btnDelete').style.display = 'none';
+  showEditPane();
+  openOverlay();
+  // le titre est le point de départ naturel : curseur prêt à taper le nom
+  setTimeout(() => document.getElementById('fTitre').focus(), 50);
+}
+
+document.getElementById('btnNewCaret').onclick = (evt) => {
+  evt.stopPropagation();
+  document.getElementById('templateMenu').classList.toggle('open');
+};
+document.querySelectorAll('#templateMenu button').forEach(btn => {
+  btn.onclick = () => newNoteFromTemplate(btn.dataset.tpl);
+});
+document.addEventListener('click', (evt) => {
+  const menu = document.getElementById('templateMenu');
+  if (menu.classList.contains('open') && !evt.target.closest('#newNoteGroup')) {
+    menu.classList.remove('open');
+  }
+});
+
+// ── Capture rapide (Lot 3) — QuickAdd : une idée, Entrée, c'est enregistré ──
+// Le texte tapé devient le titre (tronqué si long) ET le contenu complet,
+// pour ne jamais rien perdre. Se raffine plus tard depuis la vue liste.
+async function quickCapture() {
+  const input = document.getElementById('qcInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const status = document.getElementById('qcStatus');
+  const btn = document.getElementById('qcSubmit');
+  btn.disabled = true;
+  status.textContent = 'Enregistrement…';
+  const titre = text.length > 70 ? text.slice(0, 69) + '…' : text;
+  try {
+    const res = await api('/notes', {
+      method: 'POST',
+      body: JSON.stringify({
+        titre, contenu: text,
+        type: document.getElementById('qcType').value,
+        tags: []
+      })
+    });
+    if (res && res.ok) {
+      input.value = '';
+      status.textContent = '✓ capturé';
+      setTimeout(() => { status.textContent = ''; }, 2000);
+      loadNotes(); // rafraîchit la grille pour montrer la nouvelle fiche tout de suite
+    } else {
+      status.textContent = '⚠ ' + (res && res.error ? res.error : 'échec');
+    }
+  } catch (e) {
+    status.textContent = '⚠ erreur réseau';
+  }
+  btn.disabled = false;
+}
+document.getElementById('qcSubmit').onclick = quickCapture;
+document.getElementById('qcInput').addEventListener('keydown', (evt) => {
+  if (evt.key === 'Enter') { evt.preventDefault(); quickCapture(); }
+});
+
+// Ouvrir une fiche existante : vue lecture avec liens [[...]] cliquables
+async function openNote(id) {
+  const data = await api('/notes/' + id);
+  if (!data.ok) return;
+  const n = data.note;
+  currentId = n.id;
+  currentNote = n;
+
+  document.getElementById('vTitre').textContent = n.titre;
+  const vType = document.getElementById('vType');
+  vType.textContent = n.type;
+  vType.className = 'type-badge type-' + n.type;
+  document.getElementById('vContenu').innerHTML = renderContentHTML(n.contenu) || '<em style="color:#5a6478;">(fiche vide)</em>';
+  document.getElementById('vTags').innerHTML = (n.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('');
+
+  await renderBacklinks(id, 'backlinksListView');
+  showViewPane();
+  openOverlay();
+}
+
+// Passer en édition sur la fiche actuellement affichée
+function editCurrentNote() {
+  if (!currentNote) return;
+  const n = currentNote;
+  document.getElementById('fTitre').value = n.titre;
+  document.getElementById('fType').value = n.type;
+  document.getElementById('fContenu').value = n.contenu;
+  document.getElementById('fTags').value = (n.tags || []).join(', ');
+  document.getElementById('btnDelete').style.display = 'inline-block';
+  showEditPane();
+}
+
+async function renderBacklinks(id, listElementId) {
+  const bl = await api('/backlinks/' + id);
+  const list = document.getElementById(listElementId);
+  if (bl.backlinks && bl.backlinks.length) {
+    list.innerHTML = bl.backlinks.map(b =>
+      `<div class="backlink-item" onclick="openNote('${b.id}')">← ${esc(b.titre)} <span style="color:#5a6478;">(${esc(b.type)})</span></div>`
+    ).join('');
+  } else {
+    list.innerHTML = '<div class="empty-backlinks">Aucune fiche ne pointe ici pour l\'instant.</div>';
+  }
+}
+
+async function saveNote() {
+  const payload = {
+    titre: document.getElementById('fTitre').value.trim(),
+    type: document.getElementById('fType').value,
+    contenu: document.getElementById('fContenu').value,
+    tags: document.getElementById('fTags').value.split(',').map(t=>t.trim()).filter(Boolean)
+  };
+  if (!payload.titre) { alert('Le titre est requis.'); return; }
+
+  let data;
+  if (currentId) {
+    data = await api('/notes/' + currentId, { method:'PUT', body: JSON.stringify(payload) });
+  } else {
+    data = await api('/notes', { method:'POST', body: JSON.stringify(payload) });
+  }
+  if (!data.ok) { alert('Erreur: ' + data.error); return; }
+  closeOverlay();
+  await refreshIndex();
+  await loadTags();
+  await loadNotes();
+}
+
+async function deleteNote() {
+  if (!currentId) return;
+  if (!confirm('Supprimer cette fiche ? Les liens qui pointaient vers elle resteront affichés comme brisés.')) return;
+  const data = await api('/notes/' + currentId, { method:'DELETE' });
+  if (!data.ok) { alert('Erreur: ' + data.error); return; }
+  closeOverlay();
+  await refreshIndex();
+  await loadTags();
+  await loadNotes();
+}
+
+// ============================================================
+// VUE GRAPHE (Phase C) — simulation de forces simple sur canvas
+// ============================================================
+const TYPE_COLORS = {
+  npc:'#00ff88', lieu:'#00c8ff', lore:'#c080ff', thread:'#ffaa00', note:'#aab4c4'
+};
+
+let graphNodes = [];
+let graphEdges = [];
+let graphAnimId = null;
+let graphCanvas, graphCtx;
+let draggingNode = null;
+let mouseDownPos = null;
+let hoveredNode = null;
+
+async function openGraph() {
+  const data = await api('/notes'); // toutes les fiches, non filtrées
+  const all = data.notes || [];
+  document.getElementById('graphEmpty').style.display = all.length ? 'none' : 'block';
+
+  resizeGraphCanvas();
+
+  const w = graphCanvas.clientWidth, h = graphCanvas.clientHeight;
+  // Position de départ : cercle, pour éviter un tas central chaotique
+  graphNodes = all.map((n, i) => {
+    const angle = (i / Math.max(all.length, 1)) * Math.PI * 2;
+    return {
+      id: n.id, titre: n.titre, type: n.type,
+      x: w/2 + Math.cos(angle) * Math.min(w,h) * 0.32,
+      y: h/2 + Math.sin(angle) * Math.min(w,h) * 0.32,
+      vx: 0, vy: 0, degree: 0, dragging: false
+    };
+  });
+  const nodeById = {};
+  graphNodes.forEach(n => nodeById[n.id] = n);
+
+  graphEdges = [];
+  all.forEach(n => (n.liens || []).forEach(targetId => {
+    if (nodeById[targetId]) graphEdges.push({ source: n.id, target: targetId });
+  }));
+  graphEdges.forEach(e => {
+    if (nodeById[e.source]) nodeById[e.source].degree++;
+    if (nodeById[e.target]) nodeById[e.target].degree++;
+  });
+
+  document.getElementById('graphOverlay').classList.add('open');
+  cancelAnimationFrame(graphAnimId);
+  graphTick();
+}
+
+function closeGraph() {
+  document.getElementById('graphOverlay').classList.remove('open');
+  cancelAnimationFrame(graphAnimId);
+}
+
+function resizeGraphCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = graphCanvas.parentElement.getBoundingClientRect();
+  graphCanvas.width = rect.width * dpr;
+  graphCanvas.height = rect.height * dpr;
+  graphCanvas.style.width = rect.width + 'px';
+  graphCanvas.style.height = rect.height + 'px';
+  graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function graphTick() {
+  const w = graphCanvas.clientWidth, h = graphCanvas.clientHeight;
+  stepForces(w, h);
+  drawGraph(w, h);
+  graphAnimId = requestAnimationFrame(graphTick);
+}
+
+function stepForces(w, h) {
+  const k = Math.sqrt((w * h) / Math.max(graphNodes.length, 1)) * 0.9;
+  const byId = {};
+  graphNodes.forEach(n => { byId[n.id] = n; n._fx = 0; n._fy = 0; });
+
+  // Répulsion entre toutes les paires de noeuds
+  for (let i = 0; i < graphNodes.length; i++) {
+    for (let j = i + 1; j < graphNodes.length; j++) {
+      const a = graphNodes[i], b = graphNodes[j];
+      let dx = a.x - b.x, dy = a.y - b.y;
+      let dist = Math.sqrt(dx*dx + dy*dy) || 0.01;
+      const force = (k * k) / dist;
+      const fx = (dx / dist) * force, fy = (dy / dist) * force;
+      a._fx += fx; a._fy += fy;
+      b._fx -= fx; b._fy -= fy;
+    }
+  }
+  // Attraction le long des liens
+  graphEdges.forEach(e => {
+    const a = byId[e.source], b = byId[e.target];
+    if (!a || !b) return;
+    let dx = a.x - b.x, dy = a.y - b.y;
+    let dist = Math.sqrt(dx*dx + dy*dy) || 0.01;
+    const force = (dist * dist) / (k * 6);
+    const fx = (dx / dist) * force, fy = (dy / dist) * force;
+    a._fx -= fx; a._fy -= fy;
+    b._fx += fx; b._fy += fy;
+  });
+  // Intégration + gravité douce vers le centre + amortissement
+  graphNodes.forEach(n => {
+    if (n.dragging) return;
+    n._fx += (w/2 - n.x) * 0.015;
+    n._fy += (h/2 - n.y) * 0.015;
+    n.vx = (n.vx + n._fx * 0.0025) * 0.82;
+    n.vy = (n.vy + n._fy * 0.0025) * 0.82;
+    n.x += n.vx;
+    n.y += n.vy;
+    const r = 26;
+    n.x = Math.max(r, Math.min(w - r, n.x));
+    n.y = Math.max(r, Math.min(h - r, n.y));
+  });
+}
+
+function drawGraph(w, h) {
+  graphCtx.clearRect(0, 0, w, h);
+  const byId = {};
+  graphNodes.forEach(n => byId[n.id] = n);
+
+  // Liens
+  graphCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+  graphCtx.lineWidth = 1;
+  graphEdges.forEach(e => {
+    const a = byId[e.source], b = byId[e.target];
+    if (!a || !b) return;
+    graphCtx.beginPath();
+    graphCtx.moveTo(a.x, a.y);
+    graphCtx.lineTo(b.x, b.y);
+    graphCtx.stroke();
+  });
+
+  // Noeuds
+  graphNodes.forEach(n => {
+    const radius = 7 + Math.min(n.degree, 8) * 1.1;
+    const color = TYPE_COLORS[n.type] || TYPE_COLORS.note;
+    graphCtx.beginPath();
+    graphCtx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+    graphCtx.fillStyle = n === hoveredNode ? color : color + 'cc';
+    graphCtx.fill();
+    if (n === hoveredNode) {
+      graphCtx.lineWidth = 2;
+      graphCtx.strokeStyle = '#fff';
+      graphCtx.stroke();
+    }
+    // Étiquette
+    graphCtx.font = "11px 'JetBrains Mono', monospace";
+    graphCtx.fillStyle = n === hoveredNode ? '#ffffff' : 'rgba(232,236,244,0.75)';
+    graphCtx.textAlign = 'center';
+    const label = n.titre.length > 20 ? n.titre.slice(0, 19) + '…' : n.titre;
+    graphCtx.fillText(label, n.x, n.y + radius + 13);
+  });
+}
+
+function findNodeAt(x, y) {
+  for (let i = graphNodes.length - 1; i >= 0; i--) {
+    const n = graphNodes[i];
+    const radius = 7 + Math.min(n.degree, 8) * 1.1;
+    const dx = x - n.x, dy = y - n.y;
+    if (Math.sqrt(dx*dx + dy*dy) <= radius + 4) return n;
+  }
+  return null;
+}
+
+function graphMousePos(evt) {
+  const rect = graphCanvas.getBoundingClientRect();
+  return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+}
+
+function setupGraphInteraction() {
+  graphCanvas.addEventListener('mousedown', evt => {
+    const pos = graphMousePos(evt);
+    mouseDownPos = pos;
+    const n = findNodeAt(pos.x, pos.y);
+    if (n) { draggingNode = n; n.dragging = true; graphCanvas.style.cursor = 'grabbing'; }
+  });
+  graphCanvas.addEventListener('mousemove', evt => {
+    const pos = graphMousePos(evt);
+    if (draggingNode) {
+      draggingNode.x = pos.x; draggingNode.y = pos.y;
+      draggingNode.vx = 0; draggingNode.vy = 0;
+    } else {
+      hoveredNode = findNodeAt(pos.x, pos.y);
+      graphCanvas.style.cursor = hoveredNode ? 'pointer' : 'grab';
+    }
+  });
+  window.addEventListener('mouseup', evt => {
+    if (draggingNode) {
+      const pos = graphMousePos(evt);
+      const moved = mouseDownPos && Math.hypot(pos.x - mouseDownPos.x, pos.y - mouseDownPos.y);
+      draggingNode.dragging = false;
+      if (moved !== null && moved < 4) {
+        // Clic sans déplacement significatif -> ouvrir la fiche
+        const id = draggingNode.id;
+        closeGraph();
+        openNote(id);
+      }
+      draggingNode = null;
+      graphCanvas.style.cursor = 'grab';
+    }
+  });
+  window.addEventListener('resize', () => { if (graphCanvas) resizeGraphCanvas(); });
+}
+
+document.getElementById('btnGraph').onclick = openGraph;
+document.getElementById('btnCloseGraph').onclick = closeGraph;
+
+document.getElementById('btnNew').onclick = newNote;
+document.getElementById('btnCancel').onclick = closeOverlay;
+document.getElementById('btnSave').onclick = saveNote;
+document.getElementById('btnDelete').onclick = deleteNote;
+document.getElementById('btnCloseView').onclick = closeOverlay;
+document.getElementById('btnEdit').onclick = editCurrentNote;
+document.getElementById('btnDeleteView').onclick = deleteNote;
+document.getElementById('overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeOverlay(); });
+document.getElementById('search').addEventListener('input', debounce(loadNotes, 300));
+document.getElementById('filterType').addEventListener('change', loadNotes);
+document.getElementById('filterTag').addEventListener('change', loadNotes);
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+// ============================================================
+// VUES SAUVEGARDÉES (Lot 4) — épingler une combinaison de filtres
+// (recherche + type + tag) pour la rejouer en un clic. Générique :
+// aucune supposition sur le contenu réel des fiches du MJ, hormis
+// 4 suggestions de départ basées sur des tags déjà présents dans le
+// seed (jamais recréées si le MJ en a déjà — même principe idempotent
+// que le seed des fiches).
+// ============================================================
+let savedViews = [];
+let activeViewId = null;
+
+const DEFAULT_VIEWS = [
+  { nom: '🎭 Équipe',           q: '', type: '',    tag: 'pj' },
+  { nom: '🕵️ Dossiers Faction', q: '', type: '',    tag: 'faction' },
+  { nom: '🎯 Missions actives', q: '', type: 'thread', tag: 'mission-active' },
+  { nom: '🔒 Confidentiel MJ',  q: '', type: '',    tag: 'confidentiel-mj' }
+];
+
+async function loadViews() {
+  const data = await api('/views');
+  savedViews = (data && data.ok) ? (data.views || []) : [];
+  if (savedViews.length === 0) {
+    // Premier chargement jamais vu : on propose 4 vues de départ,
+    // sauvegardées pour de vrai (éditables/supprimables ensuite).
+    for (const v of DEFAULT_VIEWS) {
+      await api('/views', { method: 'POST', body: JSON.stringify(v) }).catch(() => {});
+    }
+    const data2 = await api('/views');
+    savedViews = (data2 && data2.ok) ? (data2.views || []) : [];
+  }
+  renderViews();
+}
+
+function renderViews() {
+  const container = document.getElementById('savedViews');
+  container.querySelectorAll('.view-pill').forEach(el => el.remove());
+  const addBtn = document.getElementById('btnSaveView');
+  savedViews.forEach(v => {
+    const pill = document.createElement('span');
+    pill.className = 'view-pill' + (v.id === activeViewId ? ' active' : '');
+    pill.dataset.id = v.id;
+    pill.innerHTML = esc(v.nom) + ' <button class="vp-del" title="Supprimer cette vue">✕</button>';
+    pill.addEventListener('click', (evt) => {
+      if (evt.target.closest('.vp-del')) return;
+      applyView(v);
+    });
+    pill.querySelector('.vp-del').addEventListener('click', (evt) => {
+      evt.stopPropagation();
+      deleteView(v.id);
+    });
+    container.insertBefore(pill, addBtn);
+  });
+}
+
+function applyView(v) {
+  document.getElementById('search').value = v.q || '';
+  document.getElementById('filterType').value = v.type || '';
+  document.getElementById('filterTag').value = v.tag || '';
+  activeViewId = v.id;
+  renderViews();
+  loadNotes();
+}
+
+// Si le MJ retouche un filtre à la main, la vue épinglée n'est plus
+// exactement reproduite : on retire le surlignage (sans rien supprimer).
+['search', 'filterType', 'filterTag'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => { activeViewId = null; renderViews(); });
+  document.getElementById(id).addEventListener('change', () => { activeViewId = null; renderViews(); });
+});
+
+async function saveCurrentAsView() {
+  const nom = prompt('Nom de cette vue (ex: "PNJ hostiles", "Tout ce qui touche Sternmetal") :');
+  if (!nom || !nom.trim()) return;
+  const payload = {
+    nom: nom.trim(),
+    q: document.getElementById('search').value.trim(),
+    type: document.getElementById('filterType').value,
+    tag: document.getElementById('filterTag').value
+  };
+  const res = await api('/views', { method: 'POST', body: JSON.stringify(payload) });
+  if (res && res.ok) {
+    savedViews.push(res.view);
+    activeViewId = res.view.id;
+    renderViews();
+  }
+}
+
+async function deleteView(id) {
+  if (!confirm('Supprimer cette vue sauvegardée ?')) return;
+  const res = await api('/views/' + id, { method: 'DELETE' });
+  if (res && res.ok) {
+    savedViews = savedViews.filter(v => v.id !== id);
+    if (activeViewId === id) activeViewId = null;
+    renderViews();
+  }
+}
+
+document.getElementById('btnSaveView').onclick = saveCurrentAsView;
+
+refreshIndex();
+loadTags();
+loadNotes();
+// ============================================================
+// SUGGESTIONS DE FICHES LIÉES PAR IA (Lot 5) — sur clic uniquement,
+// jamais automatique (pas d'appel API surprise pendant la frappe).
+// Le serveur ne renvoie que des fiches RÉELLES du catalogue — même
+// une suggestion inventée par le modèle serait filtrée côté serveur,
+// mais on affiche tel quel ce qui revient : la défense vit déjà là-bas.
+// ============================================================
+async function suggestLinks() {
+  const titre = document.getElementById('fTitre').value.trim();
+  const contenu = document.getElementById('fContenu').value;
+  const btn = document.getElementById('btnSuggestLinks');
+  const status = document.getElementById('lsStatus');
+  const chips = document.getElementById('lsChips');
+  const box = document.getElementById('linkSuggestions');
+
+  if (!contenu.trim()) {
+    box.classList.add('show');
+    status.textContent = 'Écris un peu de contenu d\'abord.';
+    chips.innerHTML = '';
+    return;
+  }
+
+  btn.disabled = true;
+  box.classList.add('show');
+  status.textContent = '💭 Claude réfléchit aux fiches liées…';
+  chips.innerHTML = '';
+
+  try {
+    const res = await api('/suggest-links', {
+      method: 'POST',
+      body: JSON.stringify({ titre, contenu, excludeId: currentId })
+    });
+    btn.disabled = false;
+
+    if (!res || !res.ok) {
+      status.textContent = res && res.error
+        ? '⚠ ' + res.error
+        : '⚠ Suggestions indisponibles pour le moment.';
+      return;
+    }
+    if (!res.suggestions || res.suggestions.length === 0) {
+      status.textContent = 'Rien de spécifique trouvé — tes liens actuels semblent suffire.';
+      return;
+    }
+    status.textContent = 'Clique une suggestion pour l\'insérer dans le contenu :';
+    chips.innerHTML = '';
+    res.suggestions.forEach(s => {
+      const chip = document.createElement('span');
+      chip.className = 'suggestion-chip';
+      chip.innerHTML = '🔗 ' + esc(s.titre) +
+        (s.raison ? ' <span class="sc-raison">— ' + esc(s.raison) + '</span>' : '');
+      chip.onclick = () => {
+        if (chip.classList.contains('used')) return;
+        insertLinkAtCursor(s.titre);
+        chip.classList.add('used');
+      };
+      chips.appendChild(chip);
+    });
+  } catch (e) {
+    btn.disabled = false;
+    status.textContent = '⚠ Erreur réseau.';
+  }
+}
+
+function insertLinkAtCursor(titre) {
+  const ta = document.getElementById('fContenu');
+  const lien = '[[' + titre + ']]';
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.slice(0, start) + lien + ta.value.slice(end);
+  const pos = start + lien.length;
+  ta.focus();
+  ta.setSelectionRange(pos, pos);
+}
+
+document.getElementById('btnSuggestLinks').onclick = suggestLinks;
+
+// ── Fiches de base (additif) — bouton "🌱" : idempotent, relançable ──
+async function seedBasics() {
+  const btn = document.getElementById('btnSeedBasics');
+  const status = document.getElementById('seedStatus');
+  btn.disabled = true;
+  status.textContent = 'Chargement…';
+  try {
+    const res = await api('/seed-basics', { method: 'POST' });
+    if (res && res.ok) {
+      status.textContent = res.added > 0
+        ? `✓ ${res.added} fiche(s) ajoutée(s)`
+        : '✓ déjà toutes présentes';
+      loadNotes();
+      loadTags();
+      loadViews();
+    } else {
+      status.textContent = '⚠ ' + (res && res.error ? res.error : 'échec');
+    }
+  } catch (e) {
+    status.textContent = '⚠ erreur réseau';
+  }
+  btn.disabled = false;
+  setTimeout(() => { status.textContent = ''; }, 4000);
+}
+document.getElementById('btnSeedBasics').onclick = seedBasics;
+
+loadViews();
+
+graphCanvas = document.getElementById('graphCanvas');
+graphCtx = graphCanvas.getContext('2d');
+setupGraphInteraction();
+
+// ============================================================
+// TABLEAU D'ENQUÊTE (Lot 2) — corkboard persistant, fils manuels.
+// Différent de la Vue graphe : positions et connexions choisies
+// par le MJ, sauvegardées côté serveur, jamais recalculées seules.
+// ============================================================
+let boardData = { positions: {}, connections: [] };
+let boardNotesById = {};
+let boardCanvas, boardCtx;
+let boardDragging = null;   // { id, offsetX, offsetY }
+let boardLinkMode = false;
+let boardLinkFirst = null;  // id de la 1ère carte sélectionnée en mode lien
+
+function bcExcerpt(contenu) {
+  if (!contenu) return '';
+  let t = contenu.split('\n\n')[0];      // avant le 1er saut de paragraphe (coupe les pointeurs 📎)
+  t = t.replace(/\[\[([^\]]+)\]\]/g, '$1'); // [[Titre]] -> Titre (texte simple sur la carte)
+  return t.length > 90 ? t.slice(0, 89) + '…' : t;
+}
+
+async function openBoard() {
+  const [notesRes, boardRes] = await Promise.all([ api('/notes'), api('/board') ]);
+  boardNotesById = {};
+  (notesRes.notes || []).forEach(n => boardNotesById[n.id] = n);
+  boardData = (boardRes.ok && boardRes.board) ? boardRes.board : { positions: {}, connections: [] };
+  boardData.positions = boardData.positions || {};
+  boardData.connections = boardData.connections || [];
+
+  document.getElementById('boardOverlay').classList.add('open');
+  resizeBoardCanvas();
+  renderBoard();
+  setBoardStatus('');
+}
+
+function closeBoard() {
+  document.getElementById('boardOverlay').classList.remove('open');
+  boardLinkMode = false;
+  boardLinkFirst = null;
+  document.getElementById('btnBoardLink').classList.remove('active');
+}
+
+function resizeBoardCanvas() {
+  const surface = document.getElementById('boardSurface');
+  const dpr = window.devicePixelRatio || 1;
+  boardCanvas.width = surface.offsetWidth * dpr;
+  boardCanvas.height = surface.offsetHeight * dpr;
+  boardCanvas.style.width = surface.offsetWidth + 'px';
+  boardCanvas.style.height = surface.offsetHeight + 'px';
+  boardCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function setBoardStatus(txt) {
+  document.getElementById('boardStatus').textContent = txt;
+}
+
+function renderBoard() {
+  const surface = document.getElementById('boardSurface');
+  surface.querySelectorAll('.board-card').forEach(el => el.remove());
+
+  const ids = Object.keys(boardData.positions).filter(id => boardNotesById[id]);
+  document.getElementById('boardEmpty').style.display = ids.length ? 'none' : 'block';
+
+  ids.forEach(id => {
+    const note = boardNotesById[id];
+    const pos = boardData.positions[id];
+    const card = document.createElement('div');
+    card.className = 'board-card';
+    card.dataset.id = id;
+    card.style.left = pos.x + 'px';
+    card.style.top = pos.y + 'px';
+    const color = TYPE_COLORS[note.type] || TYPE_COLORS.note;
+    card.innerHTML =
+      '<div class="pin"></div>' +
+      '<button class="bc-unpin" title="Retirer du tableau">✕</button>' +
+      '<span class="bc-type" style="background:' + color + ';">' + esc(note.type) + '</span>' +
+      '<div class="bc-title">' + esc(note.titre) + '</div>' +
+      '<div class="bc-excerpt">' + esc(bcExcerpt(note.contenu)) + '</div>';
+    surface.appendChild(card);
+
+    card.querySelector('.bc-unpin').onclick = (evt) => {
+      evt.stopPropagation();
+      delete boardData.positions[id];
+      boardData.connections = boardData.connections.filter(c => c.a !== id && c.b !== id);
+      renderBoard();
+      saveBoard();
+    };
+
+    card.addEventListener('mousedown', evt => {
+      if (evt.target.closest('.bc-unpin')) return;
+      if (boardLinkMode) {
+        evt.preventDefault();
+        handleLinkClick(id, card);
+        return;
+      }
+      const rect = surface.getBoundingClientRect();
+      boardDragging = {
+        id,
+        offsetX: evt.clientX - rect.left - pos.x,
+        offsetY: evt.clientY - rect.top - pos.y
+      };
+    });
+  });
+
+  drawBoardConnections();
+}
+
+function handleLinkClick(id, cardEl) {
+  if (!boardLinkFirst) {
+    boardLinkFirst = id;
+    cardEl.classList.add('connecting');
+    setBoardStatus('Clique une 2e fiche pour créer le fil…');
+    return;
+  }
+  if (boardLinkFirst === id) {
+    // annuler la sélection en cliquant deux fois la même carte
+    document.querySelector('.board-card.connecting')?.classList.remove('connecting');
+    boardLinkFirst = null;
+    setBoardStatus('Mode lien actif — clique deux fiches à relier.');
+    return;
+  }
+  const exists = boardData.connections.some(c =>
+    (c.a === boardLinkFirst && c.b === id) || (c.a === id && c.b === boardLinkFirst));
+  if (!exists) boardData.connections.push({ a: boardLinkFirst, b: id });
+  document.querySelector('.board-card.connecting')?.classList.remove('connecting');
+  boardLinkFirst = null;
+  setBoardStatus('Mode lien actif — clique deux fiches à relier.');
+  drawBoardConnections();
+  saveBoard();
+}
+
+function drawBoardConnections() {
+  const surface = document.getElementById('boardSurface');
+  boardCtx.clearRect(0, 0, surface.offsetWidth, surface.offsetHeight);
+  boardCtx.strokeStyle = '#c02020';
+  boardCtx.lineWidth = 2;
+  boardCtx.shadowColor = 'rgba(255,40,40,0.35)';
+  boardCtx.shadowBlur = 3;
+  boardData.connections.forEach(c => {
+    const pa = boardData.positions[c.a], pb = boardData.positions[c.b];
+    if (!pa || !pb) return; // fiche retirée entre-temps
+    boardCtx.beginPath();
+    boardCtx.moveTo(pa.x + 85, pa.y + 35);
+    boardCtx.lineTo(pb.x + 85, pb.y + 35);
+    boardCtx.stroke();
+  });
+  boardCtx.shadowBlur = 0;
+}
+
+function saveBoard() {
+  setBoardStatus('Sauvegarde…');
+  api('/board', { method: 'PUT', body: JSON.stringify(boardData) })
+    .then(r => setBoardStatus(r && r.ok ? '' : '⚠ échec sauvegarde'))
+    .catch(() => setBoardStatus('⚠ erreur réseau'));
+}
+
+async function openBoardPicker() {
+  const data = await api('/notes');
+  const list = document.getElementById('boardPickerList');
+  const notPinned = (data.notes || []).filter(n => !boardData.positions[n.id]);
+  list.innerHTML = notPinned.length
+    ? notPinned.map(n =>
+        '<div class="picker-row"><span>' + esc(n.titre) + '</span>' +
+        '<button onclick="pinNote(\'' + n.id + '\')">Épingler</button></div>'
+      ).join('')
+    : '<div style="color:#5a6478;font-size:0.85rem;">Toutes les fiches sont déjà épinglées.</div>';
+  document.getElementById('boardPicker').classList.add('open');
+}
+
+function pinNote(id) {
+  const n = Object.keys(boardData.positions).length;
+  boardData.positions[id] = {
+    x: 60 + (n % 6) * 200,
+    y: 40 + Math.floor(n / 6) * 160
+  };
+  document.getElementById('boardPicker').classList.remove('open');
+  renderBoard();
+  saveBoard();
+}
+
+document.getElementById('btnBoard').onclick = openBoard;
+document.getElementById('btnCloseBoard').onclick = closeBoard;
+document.getElementById('btnBoardAdd').onclick = openBoardPicker;
+document.getElementById('boardPicker').onclick = evt => {
+  if (evt.target.id === 'boardPicker') evt.currentTarget.classList.remove('open');
+};
+document.getElementById('btnBoardLink').onclick = () => {
+  boardLinkMode = !boardLinkMode;
+  document.getElementById('btnBoardLink').classList.toggle('active', boardLinkMode);
+  if (!boardLinkMode) {
+    document.querySelector('.board-card.connecting')?.classList.remove('connecting');
+    boardLinkFirst = null;
+    setBoardStatus('');
+  } else {
+    setBoardStatus('Mode lien actif — clique deux fiches à relier.');
+  }
+};
+
+document.getElementById('boardWrap').addEventListener('mousemove', evt => {
+  if (!boardDragging) return;
+  const surface = document.getElementById('boardSurface');
+  const rect = surface.getBoundingClientRect();
+  const x = Math.max(0, evt.clientX - rect.left - boardDragging.offsetX);
+  const y = Math.max(0, evt.clientY - rect.top - boardDragging.offsetY);
+  boardData.positions[boardDragging.id] = { x, y };
+  const card = surface.querySelector('.board-card[data-id="' + boardDragging.id + '"]');
+  if (card) { card.style.left = x + 'px'; card.style.top = y + 'px'; }
+  drawBoardConnections();
+});
+window.addEventListener('mouseup', () => {
+  if (boardDragging) { boardDragging = null; saveBoard(); }
+});
+
+// Supprimer un fil rouge : clic sur le canvas près d'une ligne
+document.getElementById('boardCanvas').addEventListener('click', evt => {
+  const rect = evt.currentTarget.getBoundingClientRect();
+  const x = evt.clientX - rect.left, y = evt.clientY - rect.top;
+  const idx = boardData.connections.findIndex(c => {
+    const pa = boardData.positions[c.a], pb = boardData.positions[c.b];
+    if (!pa || !pb) return false;
+    return distToSegment(x, y, pa.x + 85, pa.y + 35, pb.x + 85, pb.y + 35) < 6;
+  });
+  if (idx > -1 && confirm('Retirer ce fil rouge ?')) {
+    boardData.connections.splice(idx, 1);
+    drawBoardConnections();
+    saveBoard();
+  }
+});
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx*dx + dy*dy || 0.0001;
+  let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const cx = x1 + t * dx, cy = y1 + t * dy;
+  return Math.hypot(px - cx, py - cy);
+}
+
+boardCanvas = document.getElementById('boardCanvas');
+boardCtx = boardCanvas.getContext('2d');
+window.addEventListener('resize', () => {
+  if (boardCanvas && document.getElementById('boardOverlay').classList.contains('open')) {
+    resizeBoardCanvas(); drawBoardConnections();
+  }
+});
+</script>
+</body>
+</html>

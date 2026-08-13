@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2713%27%20fill%3D%27%23020912%27%20stroke%3D%27%230a1e34%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M32%2012%20L52%2032%20L32%2052%20L12%2032%20Z%27%20fill%3D%27%23ffaa00%27/%3E%3C/svg%3E">
+<title>RPOS — Auto-login MJ</title>
+<style>
+  body {
+    background: #0a1018;
+    color: #c8d4e0;
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    text-align: center;
+  }
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #1a2532;
+    border-top-color: #00c8ff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  h1 {
+    color: #ffaa00;
+    font-size: 18px;
+    letter-spacing: 3px;
+    margin: 0 0 10px 0;
+    text-transform: uppercase;
+  }
+  p { color: #7a8a9c; font-size: 12px; letter-spacing: 1px; }
+  .err {
+    color: #ff3030;
+    background: rgba(255, 48, 48, 0.08);
+    border: 1px solid #ff3030;
+    padding: 14px 20px;
+    border-radius: 4px;
+    margin-top: 20px;
+    max-width: 500px;
+    font-size: 12px;
+  }
+  .err a { color: #00c8ff; }
+
+/* ── Polish visuel (additif) ── */
+::selection{background:rgba(0,200,255,.28);color:#eaf6ff;}
+*{scrollbar-width:thin;scrollbar-color:#1a3050 #030a12;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:#030a12;}
+::-webkit-scrollbar-thumb{background:#12283f;border-radius:5px;border:2px solid #030a12;}
+::-webkit-scrollbar-thumb:hover{background:#1d3f60;}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+}
+</style>
+</head>
+<body>
+  <div class="spinner" id="spinner"></div>
+  <h1 id="title">Authentification MJ…</h1>
+  <p id="status">Installation de la session RPOS</p>
+  <div id="err" style="display:none;" class="err"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   AUTO-LOGIN MJ via Basic Auth Nginx
+   ───────────────────────────────────────────────────────────────
+   Cette page est servie depuis /mj/ qui est protégé par Basic Auth.
+   Le simple fait d'y accéder PROUVE que l'utilisateur est authentifié
+   comme MJ.
+   
+   Le token RPOS MJ est connu côté serveur ET côté client (zone /mj/
+   uniquement, accessible seulement après Basic Auth).
+   
+   On installe la session dans localStorage avec la structure exacte
+   attendue par rpos-core.js, puis on valide via /rpos/login pour
+   être sûr que le serveur reconnaît le token (en cas de rotation).
+   
+   Puis on redirige vers la destination souhaitée (par défaut desktop).
+   ═══════════════════════════════════════════════════════════════ */
+(function() {
+  'use strict';
+
+  // ─── Configuration ───
+  // Read from window.FarholdConfig.mjToken (set in your campaign config
+  // script, mirroring the "mj" entry in /data/campaign_config.json).
+  const MJ_TOKEN = (window.FarholdConfig && window.FarholdConfig.mjToken) || '';
+  const STORAGE_KEY = 'rpos_session_v1';
+
+  const params = new URLSearchParams(window.location.search);
+  // Destination par défaut : desktop, sinon ?go=/rpos/chat.html ou ?go=/mj/rpos.html
+  const goto = params.get('go') || '/rpos/desktop.html';
+
+  function showError(msg, detail) {
+    document.getElementById('spinner').style.display = 'none';
+    document.getElementById('title').textContent = 'Échec auto-login';
+    document.getElementById('title').style.color = '#ff3030';
+    document.getElementById('status').textContent = '';
+    const e = document.getElementById('err');
+    e.innerHTML = msg + (detail ? '<br><br><code style="opacity:0.7">' + detail + '</code>' : '') +
+      '<br><br><a href="/rpos/login.html">→ Login manuel</a>';
+    e.style.display = '';
+  }
+
+  async function autoLogin() {
+    // 1. Valider le token côté serveur (POST /rpos/login)
+    let serverData;
+    try {
+      document.getElementById('status').textContent = 'Validation du token…';
+      const resp = await fetch('/rpos/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: MJ_TOKEN }),
+      });
+      if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        return showError(
+          'Le serveur RPOS a refusé le token MJ.',
+          'HTTP ' + resp.status + ' · ' + (data.error || 'unknown')
+        );
+      }
+      serverData = await resp.json();
+    } catch (e) {
+      return showError('Impossible de joindre l\'API RPOS.', e.message);
+    }
+
+    // 2. Installer la session dans localStorage au format rpos-core.js
+    const session = {
+      token: MJ_TOKEN,
+      pj_id: serverData.pj_id,
+      is_mj: !!serverData.is_mj,
+      display_name: serverData.display_name,
+      email: serverData.email,
+      logged_at: Date.now(),
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } catch (e) {
+      return showError('Impossible d\'écrire dans le localStorage.', e.message);
+    }
+
+    // 3. Redirection
+    document.getElementById('status').textContent = 'Redirection…';
+    // Sécurité : la destination doit être un path local (pas un URL externe)
+    let target = goto;
+    if (!target.startsWith('/') || target.startsWith('//')) {
+      target = '/rpos/desktop.html';
+    }
+    // Petit délai pour que le spinner soit visible (UX)
+    setTimeout(() => { window.location.replace(target); }, 300);
+  }
+
+  // Démarrage
+  autoLogin();
+})();
+</script>
+</body>
+</html>

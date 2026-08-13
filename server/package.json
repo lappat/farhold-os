@@ -1,0 +1,9 @@
+{
+  "name": "farhold-os-server",
+  "version": "1.0.0",
+  "description": "State sync server for Farhold OS — real-time campaign tools for tabletop RPGs",
+  "main": "server.js",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

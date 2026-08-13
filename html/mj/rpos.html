@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2713%27%20fill%3D%27%23020912%27%20stroke%3D%27%230a1e34%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M32%2012%20L52%2032%20L32%2052%20L12%2032%20Z%27%20fill%3D%27%23ffaa00%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPOS — Console MJ</title>
+<link rel="stylesheet" href="/rpos/css/rpos.css?v=20260602">
+<style>
+.mj-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  max-width: 1200px;
+  margin: 14px auto;
+  padding: 0 14px;
+}
+@media (min-width: 900px) {
+  .mj-grid { grid-template-columns: 320px 1fr; }
+}
+
+.mj-pj-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mj-pj-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--rpos-bg);
+  border: 1px solid var(--rpos-border);
+  border-radius: var(--rpos-radius);
+}
+.mj-pj-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rpos-text-dim);
+  flex-shrink: 0;
+}
+.mj-pj-dot.active {
+  background: var(--rpos-green);
+  box-shadow: 0 0 6px var(--rpos-green);
+}
+.mj-pj-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: bold;
+}
+.mj-pj-meta {
+  font-family: var(--rpos-font-mono);
+  font-size: 10px;
+  color: var(--rpos-text-dim);
+}
+
+.mj-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--rpos-border);
+  margin-bottom: 14px;
+}
+.mj-tab {
+  padding: 10px 16px;
+  font-family: var(--rpos-font-display);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--rpos-text-dim);
+  text-transform: uppercase;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.mj-tab.active {
+  color: var(--rpos-amber);
+  border-bottom-color: var(--rpos-amber);
+}
+
+.mj-mail-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 100px;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px dotted var(--rpos-border);
+  font-size: 12px;
+  cursor: pointer;
+}
+.mj-mail-row:hover { background: var(--rpos-bg-hover); }
+.mj-mail-row .from { color: var(--rpos-cyan); font-weight: bold; overflow: hidden; text-overflow: ellipsis; }
+.mj-mail-row .subject { color: var(--rpos-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mj-mail-row .time { font-family: var(--rpos-font-mono); font-size: 10px; color: var(--rpos-text-dim); text-align: right; }
+.mj-mail-row .recipients {
+  font-size: 10px;
+  color: var(--rpos-text-dim);
+  font-family: var(--rpos-font-mono);
+}
+
+.mj-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.mj-preset {
+  padding: 10px 12px;
+  background: var(--rpos-bg);
+  border: 1px solid var(--rpos-border-bright);
+  border-left: 3pt solid var(--rpos-violet);
+  border-radius: var(--rpos-radius);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  color: var(--rpos-text);
+  transition: all 0.15s;
+}
+.mj-preset:hover {
+  background: var(--rpos-bg-hover);
+  border-left-color: var(--rpos-cyan);
+}
+.mj-preset .name {
+  font-family: var(--rpos-font-display);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--rpos-violet);
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.mj-preset .email {
+  font-family: var(--rpos-font-mono);
+  font-size: 9px;
+  color: var(--rpos-text-dim);
+}
+
+/* ─── Phase 3 : Chat MJ ─── */
+.mj-chat-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  max-width: 1200px;
+  margin: 14px auto;
+  padding: 0 14px;
+}
+@media (min-width: 900px) {
+  .mj-chat-grid { grid-template-columns: 340px 1fr; }
+}
+.mj-chat-thread {
+  padding: 10px 12px;
+  background: var(--rpos-bg);
+  border: 1px solid var(--rpos-border);
+  border-radius: var(--rpos-radius);
+  cursor: pointer;
+  margin-bottom: 6px;
+  transition: border-color 0.12s;
+}
+.mj-chat-thread:hover { border-color: var(--rpos-cyan); }
+.mj-chat-thread.active { border-color: var(--rpos-amber); background: rgba(255,170,0,0.05); }
+.mj-chat-thread-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin-bottom: 4px;
+}
+.mj-chat-thread-who { font-size: 13px; font-weight: bold; }
+.mj-chat-thread-time {
+  font-family: var(--rpos-font-mono); font-size: 10px;
+  color: var(--rpos-text-dim);
+}
+.mj-chat-thread-preview {
+  font-size: 11px; color: var(--rpos-text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mj-chat-kind {
+  display: inline-block; font-size: 9px; padding: 1px 5px;
+  border-radius: 2px; margin-right: 4px; letter-spacing: 1px;
+  font-family: var(--rpos-font-mono);
+}
+.mj-chat-kind.npc {
+  background: rgba(192,128,255,0.15); color: var(--rpos-violet);
+  border: 1px solid rgba(192,128,255,0.4);
+}
+.mj-chat-kind.pj {
+  background: rgba(0,200,255,0.12); color: var(--rpos-cyan);
+  border: 1px solid rgba(0,200,255,0.35);
+}
+.mj-chat-msg {
+  padding: 6px 10px; background: var(--rpos-bg); border-left: 2px solid var(--rpos-border);
+  font-size: 13px; line-height: 1.4; margin-bottom: 5px;
+}
+.mj-chat-msg.npc { border-left-color: var(--rpos-violet); }
+.mj-chat-msg.pj  { border-left-color: var(--rpos-cyan); }
+.mj-chat-msg-meta {
+  font-size: 10px; color: var(--rpos-text-dim); margin-bottom: 2px;
+  font-family: var(--rpos-font-mono);
+}
+.mj-chat-msg-meta b { color: var(--rpos-text); }
+.mj-chat-list-empty {
+  padding: 24px; text-align: center; color: var(--rpos-text-dim); font-size: 12px;
+}
+
+/* ─── Phase 4 : IA PNJ ─── */
+.mj-ai-draft {
+  padding: 12px;
+  background: var(--rpos-bg);
+  border: 1px solid var(--rpos-amber);
+  border-radius: var(--rpos-radius);
+  margin-bottom: 8px;
+}
+.mj-ai-draft-head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.mj-ai-draft-body {
+  font-size: 13px; color: var(--rpos-text); line-height: 1.5;
+  padding: 8px 10px; background: rgba(255, 170, 0, 0.05);
+  border-left: 2px solid var(--rpos-amber); border-radius: 2px;
+  margin-bottom: 10px;
+  white-space: pre-wrap; word-wrap: break-word;
+}
+.mj-ai-draft-actions {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+
+.mj-ai-pending {
+  padding: 10px 12px;
+  background: var(--rpos-bg);
+  border: 1px solid var(--rpos-cyan);
+  border-radius: var(--rpos-radius);
+  margin-bottom: 6px;
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px;
+}
+
+.mj-ai-persona {
+  padding: 12px;
+  background: var(--rpos-bg);
+  border: 1px solid var(--rpos-border);
+  border-radius: var(--rpos-radius);
+  margin-bottom: 8px;
+}
+.mj-ai-persona-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px; margin-bottom: 8px;
+}
+.mj-ai-persona-hints {
+  font-size: 11px; color: var(--rpos-text-dim);
+  font-style: italic; margin-bottom: 8px;
+  padding: 6px 8px; background: rgba(0, 0, 0, 0.2); border-radius: 2px;
+}
+.mj-ai-persona-actions {
+  display: flex; gap: 6px; align-items: center;
+}
+
+.mj-ai-mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--rpos-border);
+  border-radius: var(--rpos-radius);
+  overflow: hidden;
+}
+.mj-ai-mode-btn {
+  background: transparent;
+  color: var(--rpos-text-dim);
+  border: none;
+  padding: 5px 12px;
+  font-family: var(--rpos-font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border-right: 1px solid var(--rpos-border);
+  transition: background 0.12s, color 0.12s;
+}
+.mj-ai-mode-btn:last-child { border-right: none; }
+.mj-ai-mode-btn:hover { color: var(--rpos-text); background: rgba(255,255,255,0.04); }
+.mj-ai-mode-btn.active { color: #000; font-weight: bold; }
+.mj-ai-mode-btn.active[data-mode="off"] { background: var(--rpos-text-dim); }
+.mj-ai-mode-btn.active.draft { background: var(--rpos-amber); }
+.mj-ai-mode-btn.active.auto  { background: var(--rpos-cyan); }
+@keyframes farholdBgFade{from{opacity:0}to{opacity:1}}
+/* ── Background immersif (additif) ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;
+  animation:farholdBgFade .8s ease-out;
+  background:
+    radial-gradient(ellipse at center, rgba(3,8,16,.38) 0%, rgba(3,8,16,.72) 55%, rgba(2,6,12,.88) 100%),
+    url('/assets/bg/rpospjbckg.webp?v=20260713') center/cover no-repeat,
+    #020912;
+}
+
+/* ── Polish visuel (additif) ── */
+::selection{background:rgba(0,200,255,.28);color:#eaf6ff;}
+*{scrollbar-width:thin;scrollbar-color:#1a3050 #030a12;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:#030a12;}
+::-webkit-scrollbar-thumb{background:#12283f;border-radius:5px;border:2px solid #030a12;}
+::-webkit-scrollbar-thumb:hover{background:#1d3f60;}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="/rpos/js/rpos-tab-notify.js?v=20260604"></script>
+<script src="/rpos/js/rpos-core.js?v=20260525c"></script>
+<script>
+(function() {
+  if (!RPOS.init()) return;
+
+  // Vérifier qu'on est bien MJ
+  if (!RPOS.session.is_mj) {
+    document.getElementById('root').innerHTML = `
+      <div style="padding:40px;text-align:center;color:var(--rpos-red);">
+        <h2>ACCÈS REFUSÉ</h2>
+        <p>Cette console est réservée au MJ.</p>
+        <p><a href="/rpos/desktop.html" class="rpos-btn">Retour</a></p>
+      </div>
+    `;
+    return;
+  }
+
+  const root = document.getElementById('root');
+  let currentTab = 'overview';
+  let mjState = null;
+  let allMails = [];
+
+  // Presets PNJ — pré-remplissage rapide pour incarner des PNJ majeurs.
+  // Configurable via window.FarholdConfig.npcPresets (voir
+  // farhold-rpos-config.example.html) — {id, display, email_hint} devient
+  // {name, email} ici. Toujours vide/optionnel : sans config, juste pas
+  // de raccourcis, la saisie manuelle reste disponible.
+  const PNJ_PRESETS = ((window.FarholdConfig && window.FarholdConfig.npcPresets) || [])
+    .map(p => ({ name: p.display, email: p.email_hint }))
+    .concat([{ name: 'Anonyme', email: 'sender-redacted@anonymous' }]);
+
+  async function loadState() {
+    try {
+      mjState = await RPOS.api('/rpos/mj/state');
+      const data = await RPOS.api('/rpos/mj/all-mail');
+      allMails = data.messages || [];
+    } catch (e) {
+      console.warn('MJ state load failed', e);
+    }
+  }
+
+  function render() {
+    if (currentTab === 'compose') {
+      renderCompose();
+    } else if (currentTab === 'mail') {
+      renderMailLog();
+    } else if (currentTab === 'chat') {
+      renderChat();
+    } else if (currentTab === 'ai') {
+      renderAi();
+    } else {
+      renderOverview();
+    }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // OVERVIEW
+  // ─────────────────────────────────────────────────────
+  function renderOverview() {
+    const states = (mjState && mjState.pj_states) || {};
+
+    const pjListHTML = RPOS.allPjs().map(pj => {
+      const info = RPOS.pjInfo(pj);
+      const s = states[pj] || {};
+      return `
+        <div class="mj-pj-row">
+          <div class="mj-pj-dot ${s.is_active ? 'active' : ''}"></div>
+          <div style="flex:1;">
+            <div class="mj-pj-name" style="color:${info.color};">${RPOS.escapeHtml(info.name)}</div>
+            <div class="mj-pj-meta">
+              ${s.last_seen ? 'Vu ' + RPOS.fmtTime(s.last_seen) : 'Jamais connecté'}
+              · ${s.unread_mail || 0} non lus
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const totalMails = (mjState && mjState.total_mails) || 0;
+    const activePjs = Object.values(states).filter(s => s.is_active).length;
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div class="mj-grid">
+
+        <div class="rpos-panel">
+          <div class="rpos-panel-title">▸ État équipage</div>
+          <div class="mj-pj-list">${pjListHTML}</div>
+        </div>
+
+        <div>
+          <div class="rpos-panel">
+            <div class="rpos-panel-title">▸ Statistiques système</div>
+            <div class="rpos-row" style="gap:24px;flex-wrap:wrap;">
+              <div>
+                <div class="rpos-tiny rpos-text-dim">PJ CONNECTÉS</div>
+                <div style="font-family:var(--rpos-font-display);font-size:32px;color:var(--rpos-green);">
+                  ${activePjs}<span style="color:var(--rpos-text-dim);font-size:18px;">/${RPOS.allPjs().length}</span>
+                </div>
+              </div>
+              <div>
+                <div class="rpos-tiny rpos-text-dim">MAILS TOTAUX</div>
+                <div style="font-family:var(--rpos-font-display);font-size:32px;color:var(--rpos-cyan);">${totalMails}</div>
+              </div>
+              <div>
+                <div class="rpos-tiny rpos-text-dim">HEURE SERVEUR</div>
+                <div style="font-family:var(--rpos-font-mono);font-size:13px;color:var(--rpos-amber);margin-top:8px;">
+                  ${mjState ? new Date(mjState.server_time).toLocaleTimeString('fr-FR') : '--:--:--'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rpos-panel">
+            <div class="rpos-panel-title">▸ Actions rapides</div>
+            <div class="rpos-row" style="flex-wrap:wrap;">
+              <button class="rpos-btn rpos-btn-primary" id="btn-compose">✎ COMPOSER UN EMAIL</button>
+              <button class="rpos-btn rpos-btn-amber" id="btn-refresh">↻ ACTUALISER</button>
+              <button class="rpos-btn" id="btn-seed">🌱 SEED EMAILS DE TEST</button>
+            </div>
+            <div class="rpos-tiny rpos-text-dim" style="margin-top:10px;">
+              Le seed crée 2 messages de démo pour vérifier le bon fonctionnement.
+            </div>
+          </div>
+
+          <div class="rpos-panel">
+            <div class="rpos-panel-title">▸ Derniers messages (3)</div>
+            ${allMails.slice(0, 3).map(m => mailRowHTML(m)).join('') || '<div class="mail-empty">Aucun message.</div>'}
+          </div>
+        </div>
+
+      </div>
+    `;
+
+    wireAppbar();
+    wireTabs();
+    RPOS.$('#btn-compose').addEventListener('click', () => { currentTab = 'compose'; render(); });
+    RPOS.$('#btn-refresh').addEventListener('click', async () => {
+      await loadState();
+      render();
+      RPOS.toast('Actualisé ✓', 'success');
+    });
+    RPOS.$('#btn-seed').addEventListener('click', async () => {
+      if (!confirm('Ajouter 2 emails de démonstration ?')) return;
+      try {
+        await RPOS.api('/rpos/mj/seed-data', { method: 'POST' });
+        RPOS.toast('Seed effectué ✓', 'success');
+        await loadState();
+        render();
+      } catch (e) {
+        RPOS.toast('Erreur seed', 'error');
+      }
+    });
+  }
+
+  // ─────────────────────────────────────────────────────
+  // MAIL LOG (toutes les conversations)
+  // ─────────────────────────────────────────────────────
+  function renderMailLog() {
+    const rowsHTML = allMails.length === 0
+      ? '<div class="mail-empty">Aucun message dans le système.</div>'
+      : allMails.map(m => mailRowHTML(m)).join('');
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div style="max-width:1200px;margin:14px auto;padding:0 14px;">
+        <div class="rpos-panel">
+          <div class="rpos-panel-title">▸ Journal complet des messages (${allMails.length})</div>
+          ${rowsHTML}
+        </div>
+      </div>
+    `;
+    wireAppbar();
+    wireTabs();
+    RPOS.$$('.mj-mail-row').forEach(el => {
+      el.addEventListener('click', () => {
+        // Ouvre le détail dans l'app mail normale
+        window.open('/rpos/mail.html#' + el.dataset.id, '_blank');
+      });
+    });
+  }
+
+  function mailRowHTML(m) {
+    const toLabels = (m.to || []).slice(0, 3).map(t => RPOS.pjInfo(t).name || t);
+    if ((m.to || []).length > 3) toLabels.push('+' + ((m.to || []).length - 3));
+    return `
+      <div class="mj-mail-row" data-id="${RPOS.escapeHtml(m.id)}">
+        <div>
+          <div class="from">${RPOS.escapeHtml(m.from_display || m.from)}</div>
+          <div class="recipients">→ ${RPOS.escapeHtml(toLabels.join(', '))}</div>
+        </div>
+        <div class="subject">${RPOS.escapeHtml(m.subject || '(sans objet)')}</div>
+        <div class="time">${RPOS.fmtTime(m.timestamp)}</div>
+      </div>
+    `;
+  }
+
+  // ─────────────────────────────────────────────────────
+  // COMPOSE
+  // ─────────────────────────────────────────────────────
+  let draft = { to: [], from_display: '', from: '', subject: '', body: '' };
+
+  function renderCompose() {
+    const recipientHTML = RPOS.allPjs().map(pj => {
+      const info = RPOS.pjInfo(pj);
+      const isSel = draft.to.includes(pj);
+      return `
+        <label class="recipient-chip ${isSel ? 'selected' : ''}" data-pj="${pj}"
+               style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:var(--rpos-bg);border:1px solid var(--rpos-border-bright);border-radius:var(--rpos-radius);cursor:pointer;font-size:12px;margin:3px;${isSel ? 'background:rgba(0,200,255,0.15);border-color:var(--rpos-cyan);color:var(--rpos-cyan);' : ''}">
+          <input type="checkbox" ${isSel ? 'checked' : ''} style="pointer-events:none;">
+          <span style="color:${info.color};">●</span>
+          <span>${RPOS.escapeHtml(info.name)}</span>
+        </label>
+      `;
+    }).join('');
+
+    const presetsHTML = PNJ_PRESETS.map(p => `
+      <button class="mj-preset" data-name="${RPOS.escapeHtml(p.name)}" data-email="${RPOS.escapeHtml(p.email)}">
+        <div class="name">${RPOS.escapeHtml(p.name)}</div>
+        <div class="email">${RPOS.escapeHtml(p.email)}</div>
+      </button>
+    `).join('');
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div style="max-width:900px;margin:14px auto;padding:0 14px;">
+
+        <div class="rpos-panel" style="border-left:4px solid var(--rpos-violet);">
+          <div class="rpos-panel-title" style="color:var(--rpos-violet);">▸ Pré-remplir avec un PNJ</div>
+          <div class="rpos-tiny rpos-text-dim" style="margin-bottom:10px;">
+            Clique sur un PNJ pour remplir automatiquement les champs "expéditeur" ci-dessous.
+          </div>
+          <div class="mj-presets">${presetsHTML}</div>
+        </div>
+
+        <div class="rpos-panel">
+          <div class="rpos-panel-title">▸ Expéditeur (identité affichée aux PJ)</div>
+          <div class="rpos-field">
+            <label class="rpos-label">Nom affiché</label>
+            <input type="text" class="rpos-input" id="from-display"
+                   placeholder="e.g. Contact Name (laisser vide = MJ)"
+                   value="${RPOS.escapeHtml(draft.from_display || '')}">
+          </div>
+          <div class="rpos-field">
+            <label class="rpos-label">Email affiché</label>
+            <input type="text" class="rpos-input" id="from-email"
+                   placeholder="e.g. contact@faction.imp"
+                   value="${RPOS.escapeHtml(draft.from || '')}">
+          </div>
+        </div>
+
+        <div class="rpos-panel">
+          <div class="rpos-panel-title">▸ Destinataires</div>
+          <div id="recipients">${recipientHTML}</div>
+          <div class="rpos-row" style="margin-top:10px;gap:8px;">
+            <button class="rpos-btn rpos-btn-amber" id="btn-all">TOUS LES PJ</button>
+            <button class="rpos-btn" id="btn-equipage">ÉQUIPAGE (PJ actifs)</button>
+            <button class="rpos-btn rpos-btn-red" id="btn-none">AUCUN</button>
+          </div>
+        </div>
+
+        <div class="rpos-panel">
+          <div class="rpos-field">
+            <label class="rpos-label">Sujet</label>
+            <input type="text" class="rpos-input" id="subject"
+                   value="${RPOS.escapeHtml(draft.subject || '')}" maxlength="200">
+          </div>
+          <div class="rpos-field">
+            <label class="rpos-label">Message</label>
+            <textarea class="rpos-textarea" id="body" rows="14"
+                      placeholder="Tapez le message ici. Les retours à la ligne sont préservés.">${RPOS.escapeHtml(draft.body || '')}</textarea>
+          </div>
+        </div>
+
+        <div class="rpos-row" style="margin:14px 0;">
+          <button class="rpos-btn rpos-btn-primary" id="btn-send">▶ ENVOYER</button>
+          <button class="rpos-btn rpos-btn-red" id="btn-cancel">ANNULER</button>
+        </div>
+
+      </div>
+    `;
+
+    wireAppbar();
+    wireTabs();
+
+    // Presets
+    RPOS.$$('.mj-preset').forEach(el => {
+      el.addEventListener('click', () => {
+        RPOS.$('#from-display').value = el.dataset.name;
+        RPOS.$('#from-email').value = el.dataset.email;
+        draft.from_display = el.dataset.name;
+        draft.from = el.dataset.email;
+        RPOS.toast('Expéditeur défini : ' + el.dataset.name, 'success');
+      });
+    });
+
+    // Recipients
+    RPOS.$$('.recipient-chip').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const pj = el.dataset.pj;
+        const i = draft.to.indexOf(pj);
+        if (i >= 0) { draft.to.splice(i, 1); el.classList.remove('selected'); el.querySelector('input').checked = false; el.style.background = 'var(--rpos-bg)'; el.style.borderColor = 'var(--rpos-border-bright)'; el.style.color = ''; }
+        else { draft.to.push(pj); el.classList.add('selected'); el.querySelector('input').checked = true; el.style.background = 'rgba(0,200,255,0.15)'; el.style.borderColor = 'var(--rpos-cyan)'; el.style.color = 'var(--rpos-cyan)'; }
+      });
+    });
+
+    RPOS.$('#btn-all').addEventListener('click', () => { draft.to = RPOS.allPjs(); renderCompose(); });
+    RPOS.$('#btn-equipage').addEventListener('click', () => {
+      const hiddenPjIds = (window.FarholdConfig && window.FarholdConfig.hiddenPjIds) || [];
+      draft.to = RPOS.allPjs().filter(p => !hiddenPjIds.includes(p));
+      renderCompose();
+    });
+    RPOS.$('#btn-none').addEventListener('click', () => { draft.to = []; renderCompose(); });
+
+    // Inputs
+    RPOS.$('#subject').addEventListener('input', e => draft.subject = e.target.value);
+    RPOS.$('#body').addEventListener('input', e => draft.body = e.target.value);
+    RPOS.$('#from-display').addEventListener('input', e => draft.from_display = e.target.value);
+    RPOS.$('#from-email').addEventListener('input', e => draft.from = e.target.value);
+
+    RPOS.$('#btn-send').addEventListener('click', sendMail);
+    RPOS.$('#btn-cancel').addEventListener('click', () => {
+      if (draft.body || draft.subject) {
+        if (!confirm('Abandonner ce brouillon ?')) return;
+      }
+      draft = { to: [], from_display: '', from: '', subject: '', body: '' };
+      currentTab = 'overview';
+      render();
+    });
+  }
+
+  async function sendMail() {
+    if (draft.to.length === 0) {
+      RPOS.toast('Sélectionne au moins un destinataire', 'error');
+      return;
+    }
+    if (!draft.subject.trim()) {
+      if (!confirm('Envoyer sans sujet ?')) return;
+    }
+
+    const payload = {
+      to: draft.to,
+      subject: draft.subject || '(sans objet)',
+      body: draft.body || '',
+    };
+    if (draft.from_display || draft.from) {
+      payload.from = draft.from || 'pnj@campaign.local';
+      payload.from_display = draft.from_display || draft.from || 'PNJ';
+    }
+
+    const btn = RPOS.$('#btn-send');
+    btn.disabled = true;
+    btn.textContent = 'ENVOI...';
+
+    try {
+      await RPOS.api('/rpos/mail/send', { method: 'POST', body: payload });
+      RPOS.toast('Message envoyé à ' + draft.to.length + ' destinataire(s) ✓', 'success');
+      draft = { to: [], from_display: '', from: '', subject: '', body: '' };
+      currentTab = 'overview';
+      await loadState();
+      render();
+    } catch (e) {
+      RPOS.toast('Erreur envoi : ' + (e.message || 'inconnue'), 'error');
+      btn.disabled = false;
+      btn.textContent = '▶ ENVOYER';
+    }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // CHAT (Phase 3)
+  // ─────────────────────────────────────────────────────
+  let chatThreads = [];
+  let chatActiveThread = null;
+  let chatMessages = [];
+  let chatComposeNpc = PNJ_PRESETS[0];
+  let chatComposeRecipients = [];
+  let chatComposeBody = '';
+  let chatComposeMode = 'list'; // 'list' | 'new'
+
+  async function loadChatThreads() {
+    try {
+      const data = await RPOS.api('/rpos/mj/chat/all');
+      chatThreads = data.threads || [];
+    } catch (e) { console.warn('chat threads load failed', e); }
+  }
+
+  async function loadChatMessages(threadId) {
+    try {
+      const data = await RPOS.api('/rpos/chat/' + encodeURIComponent(threadId) + '/msgs?since=0');
+      chatMessages = data.messages || [];
+      // Marque le thread comme lu — sans cet appel, le compteur "non lu" de
+      // l'overlay flottant ne redescend jamais, même après consultation.
+      RPOS.api('/rpos/chat/' + encodeURIComponent(threadId) + '/read', { method: 'POST' }).catch(() => {});
+    } catch (e) { console.warn('chat msgs load failed', e); chatMessages = []; }
+  }
+
+  function renderChat() {
+    if (chatComposeMode === 'new') {
+      renderChatNewThread();
+      return;
+    }
+
+    const threadsHTML = chatThreads.length
+      ? chatThreads.map(t => {
+          const isActive = t.id === chatActiveThread;
+          const others = (t.display_members || []).map(d => RPOS.escapeHtml(d.display)).join(', ');
+          const kindBadge = '<span class="mj-chat-kind ' + t.kind + '">' + (t.kind === 'npc' ? 'PNJ' : 'PJ') + '</span>';
+          const time = t.last_ts ? RPOS.fmtTime(t.last_ts) : '';
+          const preview = t.last_preview ? RPOS.escapeHtml(t.last_preview) : '<i>—</i>';
+          return `
+            <div class="mj-chat-thread ${isActive ? 'active' : ''}" data-thread="${RPOS.escapeHtml(t.id)}">
+              <div class="mj-chat-thread-head">
+                <div class="mj-chat-thread-who">${kindBadge}${others}</div>
+                <div class="mj-chat-thread-time">${time}</div>
+              </div>
+              <div class="mj-chat-thread-preview">${preview} <span style="color:var(--rpos-text-dim);font-family:var(--rpos-font-mono);">· ${t.msg_count || 0} msg</span></div>
+            </div>
+          `;
+        }).join('')
+      : '<div class="mj-chat-list-empty">Aucun thread.<br>Clique sur "+ Thread PNJ" pour démarrer.</div>';
+
+    // Détail
+    let detailHTML = '<div class="mj-chat-list-empty">Sélectionne un thread à gauche pour intervenir.</div>';
+    if (chatActiveThread) {
+      const t = chatThreads.find(x => x.id === chatActiveThread);
+      if (t) {
+        const others = (t.display_members || []).map(d => RPOS.escapeHtml(d.display)).join(', ');
+        const msgsHTML = chatMessages.length
+          ? chatMessages.map(m => `
+              <div class="mj-chat-msg ${m.kind || 'pj'}">
+                <div class="mj-chat-msg-meta"><b>${RPOS.escapeHtml(m.from_display)}</b> · ${RPOS.escapeHtml(new Date(m.timestamp).toLocaleString('fr-CA', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}))}</div>
+                <div>${RPOS.escapeHtml(m.body).replace(/\n/g, '<br>')}</div>
+              </div>
+            `).join('')
+          : '<div class="mj-chat-list-empty">Pas encore de messages.</div>';
+
+        const presetOpts = PNJ_PRESETS.map((p, i) =>
+          `<option value="${i}">${RPOS.escapeHtml(p.name)}</option>`).join('');
+
+        detailHTML = `
+          <div class="rpos-panel">
+            <div class="rpos-panel-title">▸ ${others}</div>
+            <div style="max-height:340px;overflow-y:auto;margin-bottom:14px;" id="mj-chat-msglist">${msgsHTML}</div>
+            <div style="border-top:1px solid var(--rpos-border);padding-top:12px;">
+              <div class="rpos-tiny rpos-text-dim" style="margin-bottom:6px;">✎ INTERVENIR EN TANT QUE PNJ</div>
+              <div class="rpos-row" style="margin-bottom:8px;">
+                <select class="rpos-input" id="mj-chat-npc-select" style="flex:1;">${presetOpts}</select>
+              </div>
+              <textarea class="rpos-input" id="mj-chat-body" placeholder="Message du PNJ..." rows="3" style="width:100%;margin-bottom:8px;"></textarea>
+              <div style="text-align:right;">
+                <button class="rpos-btn rpos-btn-primary" id="mj-chat-send">▶ ENVOYER COMME PNJ</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div class="mj-chat-grid">
+        <div>
+          <div class="rpos-panel">
+            <div class="rpos-panel-title">▸ Threads chat</div>
+            <div style="margin-bottom:10px;">
+              <button class="rpos-btn rpos-btn-amber" id="mj-chat-new">+ THREAD PNJ → PJ</button>
+              <button class="rpos-btn" id="mj-chat-refresh">↻ ACTUALISER</button>
+            </div>
+            <div style="max-height:520px;overflow-y:auto;">${threadsHTML}</div>
+          </div>
+        </div>
+        <div>${detailHTML}</div>
+      </div>
+    `;
+
+    wireAppbar();
+    wireTabs();
+    RPOS.$('#mj-chat-new').addEventListener('click', () => {
+      chatComposeMode = 'new';
+      chatComposeRecipients = [];
+      chatComposeBody = '';
+      render();
+    });
+    RPOS.$('#mj-chat-refresh').addEventListener('click', async () => {
+      await loadChatThreads();
+      if (chatActiveThread) await loadChatMessages(chatActiveThread);
+      render();
+      RPOS.toast('Actualisé ✓', 'success');
+    });
+    RPOS.$$('.mj-chat-thread').forEach(el => {
+      el.addEventListener('click', async () => {
+        chatActiveThread = el.dataset.thread;
+        await loadChatMessages(chatActiveThread);
+        render();
+      });
+    });
+    const sendBtn = RPOS.$('#mj-chat-send');
+    if (sendBtn) {
+      sendBtn.addEventListener('click', sendMjImpersonate);
+      // scroll bottom
+      const ml = document.getElementById('mj-chat-msglist');
+      if (ml) ml.scrollTop = ml.scrollHeight;
+    }
+  }
+
+  function renderChatNewThread() {
+    const presetOpts = PNJ_PRESETS.map((p, i) =>
+      `<option value="${i}">${RPOS.escapeHtml(p.name)} — ${RPOS.escapeHtml(p.email)}</option>`).join('');
+
+    const pjChecks = RPOS.allPjs().map(pj => {
+      const info = RPOS.pjInfo(pj);
+      const checked = chatComposeRecipients.includes(pj) ? 'checked' : '';
+      return `
+        <label style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--rpos-bg);border:1px solid var(--rpos-border);border-radius:var(--rpos-radius);cursor:pointer;margin-bottom:4px;">
+          <input type="checkbox" class="mj-chat-new-pj" value="${pj}" ${checked}>
+          <span style="color:${info.color};">${RPOS.escapeHtml(info.name)}</span>
+        </label>
+      `;
+    }).join('');
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div style="max-width:600px;margin:14px auto;padding:0 14px;">
+        <div class="rpos-panel">
+          <div class="rpos-panel-title">▸ Créer un thread PNJ → PJ(s)</div>
+
+          <div style="margin-bottom:14px;">
+            <div class="rpos-tiny rpos-text-dim" style="margin-bottom:5px;">PNJ EXPÉDITEUR</div>
+            <select class="rpos-input" id="mj-chat-new-npc" style="width:100%;">${presetOpts}</select>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <div class="rpos-tiny rpos-text-dim" style="margin-bottom:5px;">DESTINATAIRES PJ</div>
+            ${pjChecks}
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <div class="rpos-tiny rpos-text-dim" style="margin-bottom:5px;">SUJET (OPTIONNEL)</div>
+            <input type="text" class="rpos-input" id="mj-chat-new-title" placeholder="ex: Contact discret" style="width:100%;">
+          </div>
+
+          <div style="text-align:right;">
+            <button class="rpos-btn" id="mj-chat-new-cancel">ANNULER</button>
+            <button class="rpos-btn rpos-btn-primary" id="mj-chat-new-create">▶ CRÉER</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    wireAppbar();
+    wireTabs();
+    RPOS.$('#mj-chat-new-cancel').addEventListener('click', () => {
+      chatComposeMode = 'list';
+      render();
+    });
+    RPOS.$('#mj-chat-new-create').addEventListener('click', createMjThread);
+  }
+
+  async function createMjThread() {
+    const npcIdx = parseInt(RPOS.$('#mj-chat-new-npc').value, 10);
+    const npc = PNJ_PRESETS[npcIdx];
+    const checks = RPOS.$$('.mj-chat-new-pj:checked');
+    if (checks.length === 0) {
+      RPOS.toast('Choisis au moins un PJ destinataire.', 'error');
+      return;
+    }
+    const recipients = Array.from(checks).map(c => c.value);
+    const title = (RPOS.$('#mj-chat-new-title').value || '').trim() || null;
+
+    try {
+      const data = await RPOS.api('/rpos/mj/chat/create_npc_thread', {
+        method: 'POST',
+        body: { npc: { id: npc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), display: npc.name }, recipients, title },
+      });
+      if (!data || !data.ok) throw new Error(data && data.error || 'failed');
+      RPOS.toast('Thread créé ✓', 'success');
+      chatComposeMode = 'list';
+      chatActiveThread = data.thread.id;
+      await loadChatThreads();
+      await loadChatMessages(chatActiveThread);
+      render();
+    } catch (e) {
+      RPOS.toast('Erreur création : ' + (e.message || 'inconnue'), 'error');
+    }
+  }
+
+  async function sendMjImpersonate() {
+    if (!chatActiveThread) return;
+    const npcIdx = parseInt(RPOS.$('#mj-chat-npc-select').value, 10);
+    const npc = PNJ_PRESETS[npcIdx];
+    const body = (RPOS.$('#mj-chat-body').value || '').trim();
+    if (!body) { RPOS.toast('Message vide.', 'error'); return; }
+    const btn = RPOS.$('#mj-chat-send');
+    btn.disabled = true;
+    btn.textContent = '...';
+    try {
+      const data = await RPOS.api('/rpos/mj/chat/impersonate', {
+        method: 'POST',
+        body: { thread: chatActiveThread, npc: { name: npc.name, email: npc.email }, body },
+      });
+      if (!data || !data.ok) throw new Error(data && data.error || 'failed');
+      RPOS.toast('Envoyé ✓', 'success');
+      RPOS.$('#mj-chat-body').value = '';
+      await loadChatMessages(chatActiveThread);
+      await loadChatThreads();
+      render();
+    } catch (e) {
+      RPOS.toast('Erreur envoi : ' + (e.message || 'inconnue'), 'error');
+      btn.disabled = false;
+      btn.textContent = '▶ ENVOYER COMME PNJ';
+    }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // IA PNJ (Phase 4)
+  // ─────────────────────────────────────────────────────
+  let aiPersonas = [];
+  let aiDrafts = [];
+  let aiPending = [];
+  let aiEditingPersona = null; // persona en cours d'édition (ou {} pour nouveau)
+  let aiEditingDraft = null;   // id du draft en cours d'édition
+  let aiSubView = 'overview';  // 'overview' | 'edit-persona' | 'edit-draft'
+
+  async function loadAiData() {
+    try {
+      const [pData, dData, penData] = await Promise.all([
+        RPOS.api('/rpos/mj/npc/personas'),
+        RPOS.api('/rpos/mj/npc/drafts'),
+        RPOS.api('/rpos/mj/npc/pending'),
+      ]);
+      aiPersonas = pData.personas || [];
+      aiDrafts = dData.drafts || [];
+      aiPending = penData.pending || [];
+
+      // Notif onglet : drafts en attente + auto-replies pending nécessitent action MJ
+      if (window.RPOSTabNotify) {
+        const todoCount = aiDrafts.length + aiPending.length;
+        window.RPOSTabNotify.setUnread(todoCount);
+      }
+    } catch (e) { console.warn('ai data load', e); }
+  }
+
+  function renderAi() {
+    if (aiSubView === 'edit-persona') return renderAiEditPersona();
+    if (aiSubView === 'edit-draft') return renderAiEditDraft();
+    return renderAiOverview();
+  }
+
+  function renderAiOverview() {
+    const draftsHTML = aiDrafts.length
+      ? aiDrafts.map(d => {
+          const channelBadge = d.channel === 'chat'
+            ? '<span class="mj-chat-kind pj">CHAT</span>'
+            : '<span class="mj-chat-kind npc">MAIL</span>';
+          const target = d.channel === 'chat'
+            ? (d.thread_members || []).map(m => RPOS.escapeHtml(m.display)).join(', ')
+            : (d.original_mail ? 'Re: ' + RPOS.escapeHtml(d.original_mail.subject || '(sans sujet)') : '');
+          const time = d.created_ts ? RPOS.fmtTime(d.created_ts) : '';
+          const preview = RPOS.escapeHtml((d.body || '').slice(0, 200)) +
+            ((d.body || '').length > 200 ? '…' : '');
+          return `
+            <div class="mj-ai-draft" data-draft="${RPOS.escapeHtml(d.id)}">
+              <div class="mj-ai-draft-head">
+                <div>
+                  ${channelBadge}
+                  <b>${RPOS.escapeHtml(d.persona.name)}</b>
+                  <span style="color:var(--rpos-text-dim);font-size:11px;">→ ${target}</span>
+                </div>
+                <div style="font-family:var(--rpos-font-mono);font-size:10px;color:var(--rpos-text-dim);">${time}</div>
+              </div>
+              <div class="mj-ai-draft-body">${preview}</div>
+              <div class="mj-ai-draft-actions">
+                <button class="rpos-btn rpos-btn-primary mj-ai-draft-approve" data-draft="${RPOS.escapeHtml(d.id)}">▶ APPROUVER</button>
+                <button class="rpos-btn mj-ai-draft-edit" data-draft="${RPOS.escapeHtml(d.id)}">✎ ÉDITER</button>
+                <button class="rpos-btn mj-ai-draft-reject" data-draft="${RPOS.escapeHtml(d.id)}">✗ REJETER</button>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<div class="mj-chat-list-empty">Aucun brouillon en attente.</div>';
+
+    const pendingHTML = aiPending.length
+      ? aiPending.map(p => {
+          const sec = Math.max(0, Math.round((p.remaining_ms || 0) / 1000));
+          return `
+            <div class="mj-ai-pending">
+              <div>
+                <b>${RPOS.escapeHtml(p.persona_name)}</b>
+                <span class="mj-chat-kind ${p.channel === 'chat' ? 'pj' : 'npc'}" style="margin-left:6px;">${p.channel.toUpperCase()}</span>
+                <span style="color:var(--rpos-text-dim);font-size:11px;margin-left:6px;">répond dans ${sec}s…</span>
+              </div>
+              <button class="rpos-btn mj-ai-cancel" data-persona="${RPOS.escapeHtml(p.persona_id)}">✗ ANNULER</button>
+            </div>
+          `;
+        }).join('')
+      : '<div class="mj-chat-list-empty" style="padding:10px;">Aucune réponse auto en cours.</div>';
+
+    const personasHTML = aiPersonas.length
+      ? aiPersonas.map(p => {
+          const modeColor = p.mode === 'auto' ? 'var(--rpos-cyan)'
+                          : p.mode === 'draft' ? 'var(--rpos-amber)'
+                          : 'var(--rpos-text-dim)';
+          const bootstrap = p.auto_bootstrapped ? ' <span style="font-size:9px;color:var(--rpos-violet);">[BOOTSTRAP]</span>' : '';
+          return `
+            <div class="mj-ai-persona">
+              <div class="mj-ai-persona-head">
+                <div>
+                  <b style="font-size:14px;">${RPOS.escapeHtml(p.name)}</b>${bootstrap}
+                  <div style="font-family:var(--rpos-font-mono);font-size:10px;color:var(--rpos-text-dim);">${RPOS.escapeHtml(p.email || '(sans email)')}</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <div class="mj-ai-mode-toggle" data-persona="${RPOS.escapeHtml(p.id)}">
+                    <button class="mj-ai-mode-btn ${p.mode === 'off' ? 'active' : ''}" data-mode="off">OFF</button>
+                    <button class="mj-ai-mode-btn ${p.mode === 'draft' ? 'active draft' : ''}" data-mode="draft">DRAFT</button>
+                    <button class="mj-ai-mode-btn ${p.mode === 'auto' ? 'active auto' : ''}" data-mode="auto">AUTO</button>
+                  </div>
+                </div>
+              </div>
+              <div class="mj-ai-persona-hints">${RPOS.escapeHtml(p.voice_hints || p.system_prompt.slice(0, 120) + '…')}</div>
+              <div class="mj-ai-persona-actions">
+                <button class="rpos-btn mj-ai-persona-edit" data-persona="${RPOS.escapeHtml(p.id)}">✎ ÉDITER</button>
+                <button class="rpos-btn mj-ai-persona-delete" data-persona="${RPOS.escapeHtml(p.id)}">🗑 SUPPRIMER</button>
+                <span style="color:${modeColor};font-family:var(--rpos-font-mono);font-size:10px;letter-spacing:1px;margin-left:auto;">● ${p.mode.toUpperCase()}</span>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<div class="mj-chat-list-empty">Aucun persona PNJ.<br>Crée-en un, ou laisse l\'auto-bootstrap se déclencher au 1er contact PJ.</div>';
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div style="max-width:1200px;margin:14px auto;padding:0 14px;">
+        <div class="rpos-panel" style="margin-bottom:14px;">
+          <div class="rpos-panel-title">▸ Brouillons IA en attente d'approbation (${aiDrafts.length})</div>
+          <div>${draftsHTML}</div>
+        </div>
+
+        <div class="rpos-panel" style="margin-bottom:14px;">
+          <div class="rpos-panel-title">▸ Réponses auto en cours (${aiPending.length})</div>
+          <div>${pendingHTML}</div>
+        </div>
+
+        <div class="rpos-panel">
+          <div class="rpos-panel-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>▸ Personas PNJ (${aiPersonas.length})</span>
+            <button class="rpos-btn rpos-btn-primary" id="mj-ai-new-persona">+ NOUVEAU PERSONA</button>
+          </div>
+          <div>${personasHTML}</div>
+        </div>
+      </div>
+    `;
+
+    wireAppbar();
+    wireTabs();
+
+    RPOS.$('#mj-ai-new-persona').addEventListener('click', () => {
+      aiEditingPersona = {
+        id: '',
+        name: '',
+        email: '',
+        mode: 'draft',
+        model: 'claude-haiku-4-5-20251001',
+        temperature: 0.8,
+        max_tokens: 350,
+        system_prompt: '',
+        voice_hints: '',
+      };
+      aiSubView = 'edit-persona';
+      render();
+    });
+
+    RPOS.$$('.mj-ai-persona-edit').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.persona;
+        const p = aiPersonas.find(x => x.id === id);
+        if (p) {
+          aiEditingPersona = JSON.parse(JSON.stringify(p));
+          aiSubView = 'edit-persona';
+          render();
+        }
+      });
+    });
+
+    RPOS.$$('.mj-ai-persona-delete').forEach(b => {
+      b.addEventListener('click', async () => {
+        const id = b.dataset.persona;
+        const p = aiPersonas.find(x => x.id === id);
+        if (!p) return;
+        if (!confirm('Supprimer le persona "' + p.name + '" ? Les threads existants ne seront pas affectés.')) return;
+        try {
+          await RPOS.api('/rpos/mj/npc/personas/' + encodeURIComponent(id), { method: 'DELETE' });
+          await loadAiData();
+          render();
+          RPOS.toast('Persona supprimé ✓', 'success');
+        } catch (e) { RPOS.toast('Erreur : ' + e.message, 'error'); }
+      });
+    });
+
+    RPOS.$$('.mj-ai-mode-btn').forEach(b => {
+      b.addEventListener('click', async () => {
+        const wrap = b.closest('.mj-ai-mode-toggle');
+        const personaId = wrap.dataset.persona;
+        const mode = b.dataset.mode;
+        try {
+          await RPOS.api('/rpos/mj/npc/personas/' + encodeURIComponent(personaId) + '/mode',
+            { method: 'POST', body: { mode } });
+          await loadAiData();
+          render();
+        } catch (e) { RPOS.toast('Erreur : ' + e.message, 'error'); }
+      });
+    });
+
+    RPOS.$$('.mj-ai-draft-approve').forEach(b => {
+      b.addEventListener('click', () => approveDraft(b.dataset.draft, null));
+    });
+    RPOS.$$('.mj-ai-draft-edit').forEach(b => {
+      b.addEventListener('click', () => {
+        aiEditingDraft = b.dataset.draft;
+        aiSubView = 'edit-draft';
+        render();
+      });
+    });
+    RPOS.$$('.mj-ai-draft-reject').forEach(b => {
+      b.addEventListener('click', () => rejectDraft(b.dataset.draft));
+    });
+
+    RPOS.$$('.mj-ai-cancel').forEach(b => {
+      b.addEventListener('click', async () => {
+        const pid = b.dataset.persona;
+        try {
+          await RPOS.api('/rpos/mj/npc/auto-cancel/' + encodeURIComponent(pid), { method: 'POST' });
+          await loadAiData();
+          render();
+          RPOS.toast('Réponse auto annulée ✓', 'success');
+        } catch (e) { RPOS.toast('Erreur : ' + e.message, 'error'); }
+      });
+    });
+  }
+
+  function renderAiEditPersona() {
+    const p = aiEditingPersona || {};
+    const isNew = !p.last_updated;
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div style="max-width:800px;margin:14px auto;padding:0 14px;">
+        <div class="rpos-panel">
+          <div class="rpos-panel-title">▸ ${isNew ? 'NOUVEAU PERSONA' : 'ÉDITER : ' + RPOS.escapeHtml(p.name)}</div>
+
+          <div class="rpos-row" style="margin-bottom:10px;">
+            <div style="flex:1;">
+              <div class="rpos-tiny rpos-text-dim">ID (slug)</div>
+              <input type="text" class="rpos-input" id="ai-edit-id" value="${RPOS.escapeHtml(p.id || '')}" ${isNew ? '' : 'readonly'} style="width:100%;">
+            </div>
+            <div style="flex:1;">
+              <div class="rpos-tiny rpos-text-dim">NOM AFFICHÉ</div>
+              <input type="text" class="rpos-input" id="ai-edit-name" value="${RPOS.escapeHtml(p.name || '')}" style="width:100%;">
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <div class="rpos-tiny rpos-text-dim">EMAIL (pour mail + impersonate)</div>
+            <input type="text" class="rpos-input" id="ai-edit-email" value="${RPOS.escapeHtml(p.email || '')}" placeholder="ex: contact@faction.imp" style="width:100%;">
+          </div>
+
+          <div class="rpos-row" style="margin-bottom:10px;">
+            <div style="flex:1;">
+              <div class="rpos-tiny rpos-text-dim">MODE</div>
+              <select class="rpos-input" id="ai-edit-mode" style="width:100%;">
+                <option value="off" ${p.mode === 'off' ? 'selected' : ''}>OFF (désactivé)</option>
+                <option value="draft" ${p.mode === 'draft' ? 'selected' : ''}>DRAFT (brouillon pour validation)</option>
+                <option value="auto" ${p.mode === 'auto' ? 'selected' : ''}>AUTO (réponse automatique)</option>
+              </select>
+            </div>
+            <div style="flex:1;">
+              <div class="rpos-tiny rpos-text-dim">MODÈLE</div>
+              <select class="rpos-input" id="ai-edit-model" style="width:100%;">
+                <option value="claude-haiku-4-5-20251001" ${p.model === 'claude-haiku-4-5-20251001' ? 'selected' : ''}>Haiku 4.5 (rapide)</option>
+                <option value="claude-sonnet-4-6" ${p.model === 'claude-sonnet-4-6' ? 'selected' : ''}>Sonnet 4.6 (qualité)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="rpos-row" style="margin-bottom:10px;">
+            <div style="flex:1;">
+              <div class="rpos-tiny rpos-text-dim">TEMPÉRATURE (0=strict, 2=créatif)</div>
+              <input type="number" class="rpos-input" id="ai-edit-temp" value="${p.temperature != null ? p.temperature : 0.8}" min="0" max="2" step="0.1" style="width:100%;">
+            </div>
+            <div style="flex:1;">
+              <div class="rpos-tiny rpos-text-dim">MAX TOKENS RÉPONSE</div>
+              <input type="number" class="rpos-input" id="ai-edit-maxtok" value="${p.max_tokens || 350}" min="50" max="1000" step="50" style="width:100%;">
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <div class="rpos-tiny rpos-text-dim">VOICE HINTS (résumé court du ton)</div>
+            <input type="text" class="rpos-input" id="ai-edit-voice" value="${RPOS.escapeHtml(p.voice_hints || '')}" placeholder="ex: Mesurée, sèche, professionnelle." style="width:100%;">
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <div class="rpos-tiny rpos-text-dim">PROMPT SYSTÈME (instructions complètes pour l'IA)</div>
+            <textarea class="rpos-input" id="ai-edit-prompt" rows="14" style="width:100%;font-family:var(--rpos-font-mono);font-size:12px;">${RPOS.escapeHtml(p.system_prompt || '')}</textarea>
+          </div>
+
+          <div style="text-align:right;">
+            <button class="rpos-btn" id="ai-edit-cancel">ANNULER</button>
+            <button class="rpos-btn rpos-btn-primary" id="ai-edit-save">▶ SAUVEGARDER</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    wireAppbar();
+    wireTabs();
+    RPOS.$('#ai-edit-cancel').addEventListener('click', () => {
+      aiSubView = 'overview';
+      aiEditingPersona = null;
+      render();
+    });
+    RPOS.$('#ai-edit-save').addEventListener('click', savePersona);
+  }
+
+  async function savePersona() {
+    const id = (RPOS.$('#ai-edit-id').value || '').trim();
+    const pName = (RPOS.$('#ai-edit-name').value || '').trim();
+    const system_prompt = (RPOS.$('#ai-edit-prompt').value || '').trim();
+    if (!id || !pName || !system_prompt) {
+      RPOS.toast('ID, nom et prompt sont requis.', 'error');
+      return;
+    }
+    const body = {
+      id, name: pName,
+      email: RPOS.$('#ai-edit-email').value.trim() || null,
+      mode: RPOS.$('#ai-edit-mode').value,
+      model: RPOS.$('#ai-edit-model').value,
+      temperature: parseFloat(RPOS.$('#ai-edit-temp').value) || 0.8,
+      max_tokens: parseInt(RPOS.$('#ai-edit-maxtok').value, 10) || 350,
+      voice_hints: RPOS.$('#ai-edit-voice').value.trim(),
+      system_prompt,
+    };
+    try {
+      await RPOS.api('/rpos/mj/npc/personas', { method: 'POST', body });
+      await loadAiData();
+      aiSubView = 'overview';
+      aiEditingPersona = null;
+      render();
+      RPOS.toast('Persona sauvegardé ✓', 'success');
+    } catch (e) { RPOS.toast('Erreur : ' + e.message, 'error'); }
+  }
+
+  function renderAiEditDraft() {
+    const d = aiDrafts.find(x => x.id === aiEditingDraft);
+    if (!d) { aiSubView = 'overview'; render(); return; }
+
+    const target = d.channel === 'chat'
+      ? (d.thread_members || []).map(m => RPOS.escapeHtml(m.display)).join(', ')
+      : (d.original_mail ? 'Re: ' + RPOS.escapeHtml(d.original_mail.subject || '(sans sujet)') : '');
+
+    root.innerHTML = appbarHTML() + tabsHTML() + `
+      <div style="max-width:800px;margin:14px auto;padding:0 14px;">
+        <div class="rpos-panel">
+          <div class="rpos-panel-title">▸ ÉDITER BROUILLON</div>
+          <div style="margin-bottom:10px;font-size:13px;">
+            <span class="mj-chat-kind ${d.channel === 'chat' ? 'pj' : 'npc'}">${d.channel.toUpperCase()}</span>
+            <b>${RPOS.escapeHtml(d.persona.name)}</b>
+            <span style="color:var(--rpos-text-dim);">→ ${target}</span>
+          </div>
+          <textarea class="rpos-input" id="ai-draft-body" rows="10" style="width:100%;">${RPOS.escapeHtml(d.body || '')}</textarea>
+          <div style="text-align:right;margin-top:14px;">
+            <button class="rpos-btn" id="ai-draft-back">RETOUR</button>
+            <button class="rpos-btn" id="ai-draft-reject2">✗ REJETER</button>
+            <button class="rpos-btn rpos-btn-primary" id="ai-draft-approve2">▶ APPROUVER & ENVOYER</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    wireAppbar();
+    wireTabs();
+    RPOS.$('#ai-draft-back').addEventListener('click', () => {
+      aiSubView = 'overview';
+      aiEditingDraft = null;
+      render();
+    });
+    RPOS.$('#ai-draft-reject2').addEventListener('click', () => rejectDraft(aiEditingDraft));
+    RPOS.$('#ai-draft-approve2').addEventListener('click', () => {
+      const edited = (RPOS.$('#ai-draft-body').value || '').trim();
+      approveDraft(aiEditingDraft, edited);
+    });
+  }
+
+  async function approveDraft(draftId, editedBody) {
+    try {
+      const body = editedBody ? { body: editedBody } : {};
+      await RPOS.api('/rpos/mj/npc/drafts/' + encodeURIComponent(draftId) + '/approve',
+        { method: 'POST', body });
+      await loadAiData();
+      aiSubView = 'overview';
+      aiEditingDraft = null;
+      render();
+      RPOS.toast('Brouillon approuvé et envoyé ✓', 'success');
+    } catch (e) { RPOS.toast('Erreur : ' + e.message, 'error'); }
+  }
+
+  async function rejectDraft(draftId) {
+    if (!confirm('Rejeter ce brouillon ? Il sera supprimé.')) return;
+    try {
+      await RPOS.api('/rpos/mj/npc/drafts/' + encodeURIComponent(draftId) + '/reject',
+        { method: 'POST' });
+      await loadAiData();
+      aiSubView = 'overview';
+      aiEditingDraft = null;
+      render();
+      RPOS.toast('Brouillon rejeté ✓', 'success');
+    } catch (e) { RPOS.toast('Erreur : ' + e.message, 'error'); }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // Communs
+  // ─────────────────────────────────────────────────────
+  function appbarHTML() {
+    return `
+      <div class="rpos-appbar">
+        <a href="/rpos/desktop.html" class="rpos-appbar-back" title="Retour">←</a>
+        <div class="rpos-appbar-title">🛠 CONSOLE MJ — RPOS</div>
+      </div>
+    `;
+  }
+
+  function tabsHTML() {
+    return `
+      <div class="mj-tabs" style="max-width:1200px;margin:0 auto;padding:0 14px;">
+        <div class="mj-tab ${currentTab === 'overview' ? 'active' : ''}" data-tab="overview">Vue d'ensemble</div>
+        <div class="mj-tab ${currentTab === 'mail' ? 'active' : ''}" data-tab="mail">Journal mails</div>
+        <div class="mj-tab ${currentTab === 'compose' ? 'active' : ''}" data-tab="compose">✎ Composer</div>
+        <div class="mj-tab ${currentTab === 'chat' ? 'active' : ''}" data-tab="chat">💬 Chat</div>
+        <div class="mj-tab ${currentTab === 'ai' ? 'active' : ''}" data-tab="ai">🤖 PNJ IA</div>
+      </div>
+    `;
+  }
+
+  function wireAppbar() {
+    // déjà <a> = pas de wire à faire
+  }
+
+  function wireTabs() {
+    RPOS.$$('.mj-tab').forEach(el => {
+      el.addEventListener('click', () => {
+        currentTab = el.dataset.tab;
+        render();
+      });
+    });
+  }
+
+  // ─────────────────────────────────────────────────────
+  // Init + polling
+  // ─────────────────────────────────────────────────────
+  (async function init() {
+    await loadState();
+    await loadChatThreads();
+    await loadAiData();
+    render();
+
+    // Refresh état toutes les 8s (heartbeat) + sur événements mail
+    setInterval(async () => {
+      await loadState();
+      if (currentTab === 'chat') await loadChatThreads();
+      if (currentTab === 'ai') await loadAiData();
+      // Re-render uniquement si on est sur overview pour ne pas casser une composition
+      if (currentTab === 'overview' || currentTab === 'mail') {
+        render();
+      } else if (currentTab === 'chat' && chatComposeMode === 'list') {
+        if (chatActiveThread) await loadChatMessages(chatActiveThread);
+        render();
+      } else if (currentTab === 'ai' && aiSubView === 'overview') {
+        render();
+      }
+    }, 8000);
+
+    RPOS.subscribe('mail', async () => {
+      await loadState();
+      // Drafts/pending peuvent changer sur événement mail (mail IA)
+      const prevTodos = aiDrafts.length + aiPending.length;
+      await loadAiData(); // toujours rafraîchir pour le tab-notify
+      const newTodos = aiDrafts.length + aiPending.length;
+      // Flash si nouveau draft/pending apparu
+      if (newTodos > prevTodos && window.RPOSTabNotify && document.hidden) {
+        window.RPOSTabNotify.flash(2500);
+      }
+      if (currentTab === 'ai' && aiSubView === 'overview') {
+        render();
+      } else if (currentTab === 'overview' || currentTab === 'mail') {
+        render();
+      }
+    });
+
+    RPOS.subscribe('chat', async () => {
+      const prevTodos = aiDrafts.length + aiPending.length;
+      await loadAiData(); // toujours rafraîchir pour le tab-notify
+      const newTodos = aiDrafts.length + aiPending.length;
+      if (newTodos > prevTodos && window.RPOSTabNotify && document.hidden) {
+        window.RPOSTabNotify.flash(2500);
+      }
+      if (currentTab === 'chat' && chatComposeMode === 'list') {
+        await loadChatThreads();
+        if (chatActiveThread) await loadChatMessages(chatActiveThread);
+        render();
+      } else if (currentTab === 'ai' && aiSubView === 'overview') {
+        render();
+      }
+    });
+  })();
+})();
+</script>
+
+<script src="/mj/mj_rpos_overlay.js?v=20260605"></script>
+</body>
+</html>

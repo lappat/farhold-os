@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2713%27%20fill%3D%27%23020912%27%20stroke%3D%27%230a1e34%27%20stroke-width%3D%272%27%2F%3E%3Cpath%20d%3D%27M32%2012%20L52%2032%20L32%2052%20L12%2032%20Z%27%20fill%3D%27%23ffaa00%27%2F%3E%3C%2Fsvg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planificateur de Route — Zone MJ</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#020912; --panel:#040d1a; --b1:#0a1e34; --b2:#142840;
+  --green:#00ff88; --cyan:#00c8ff; --amber:#ffaa00; --red:#ff3030; --violet:#c080ff; --coral:#e04060;
+  --dim:#3a5070; --text:#b8d0e8;
+  --raj:'Rajdhani',sans-serif; --orb:'Orbitron',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+@keyframes farholdBgFade{from{opacity:0}to{opacity:1}}
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;
+  animation:farholdBgFade .8s ease-out;
+  background:
+    radial-gradient(ellipse at center, rgba(3,8,16,.42) 0%, rgba(3,8,16,.76) 55%, rgba(2,6,12,.9) 100%),
+    url('/assets/bg/routebckg.webp?v=20260801') center/cover no-repeat,
+    var(--bg);
+}
+body{margin:0;min-height:100vh;color:var(--text);font-family:var(--raj);}
+::selection{background:rgba(0,200,255,.28);color:#eaf6ff;}
+*{scrollbar-width:thin;scrollbar-color:#1a3050 #030a12;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:#030a12;}
+::-webkit-scrollbar-thumb{background:#12283f;border-radius:5px;border:2px solid #030a12;}
+::-webkit-scrollbar-thumb:hover{background:#1d3f60;}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+}
+header{padding:20px 24px 16px;border-bottom:1px solid var(--b1);background:rgba(4,13,26,.55);backdrop-filter:blur(10px);}
+header h1{margin:0;font-family:var(--orb);font-size:1.05rem;letter-spacing:.06em;color:var(--amber);}
+header .sub{font-family:var(--mono);font-size:.72rem;color:var(--dim);margin-top:2px;}
+header a.back{float:right;font-family:var(--mono);font-size:.75rem;color:#8894a8;text-decoration:none;border:1px solid var(--b1);padding:7px 14px;border-radius:6px;}
+header a.back:hover{color:var(--cyan);border-color:var(--cyan);}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 60px;}
+.panel{background:rgba(4,13,26,.82);backdrop-filter:blur(10px);border:1px solid var(--b1);border-radius:10px;padding:18px 20px;margin-bottom:18px;}
+.panel h2{margin:0 0 12px;font-family:var(--orb);font-size:.85rem;letter-spacing:.04em;color:var(--cyan);}
+.panel .hint{font-size:.78rem;color:var(--dim);margin-bottom:10px;line-height:1.5;}
+textarea#importArea{width:100%;min-height:140px;background:#010609;border:1px solid var(--b1);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:.78rem;padding:10px;resize:vertical;}
+.btn{font-family:var(--mono);font-size:.8rem;padding:9px 18px;border-radius:6px;border:1px solid var(--cyan);background:rgba(0,200,255,.08);color:#8fd8ff;cursor:pointer;}
+.btn:hover{background:rgba(0,200,255,.18);}
+.btn.primary{background:linear-gradient(90deg,var(--cyan),var(--violet));color:#020912;border:none;font-weight:600;}
+.btn.primary:hover{filter:brightness(1.1);}
+.btn:disabled{opacity:.4;cursor:default;}
+#importStatus{font-family:var(--mono);font-size:.75rem;color:var(--dim);margin-left:10px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:14px;}
+.field label{display:block;font-family:var(--mono);font-size:.68rem;color:var(--dim);letter-spacing:.05em;margin-bottom:5px;}
+.field select,.field input{width:100%;background:#0a1520;border:1px solid var(--b1);border-radius:6px;color:var(--text);padding:8px 10px;font-family:var(--raj);font-size:.9rem;}
+.field select:focus,.field input:focus{outline:none;border-color:var(--cyan);}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:20px;}
+.chip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,170,0,.1);border:1px solid rgba(255,170,0,.3);color:#ffcf80;border-radius:12px;padding:3px 10px;font-size:.75rem;}
+.chip.avoid{background:rgba(224,64,96,.1);border-color:rgba(224,64,96,.3);color:#ff9fb0;}
+.chip button{background:none;border:none;color:inherit;cursor:pointer;padding:0;font-size:.85rem;opacity:.6;}
+.chip button:hover{opacity:1;}
+#routeResult{display:none;}
+#routeResult.show{display:block;}
+.route-summary{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;background:rgba(0,200,255,.05);border:1px solid rgba(0,200,255,.2);border-radius:8px;}
+.route-summary .stat{text-align:center;}
+.route-summary .stat .v{font-family:var(--orb);font-size:1.3rem;color:var(--cyan);}
+.route-summary .stat .k{font-family:var(--mono);font-size:.65rem;color:var(--dim);letter-spacing:.05em;}
+table.hops{width:100%;border-collapse:collapse;font-size:.85rem;}
+table.hops th{text-align:left;font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:var(--dim);padding:6px 10px;border-bottom:1px solid var(--b1);}
+table.hops td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);}
+table.hops tr.impossible td{color:var(--coral);}
+.waypoint-tag{color:var(--amber);font-size:.7rem;margin-left:6px;}
+#routeSvgWrap{margin-top:16px;border:1px solid var(--b1);border-radius:8px;overflow:hidden;background:#010609;}
+#errBox{display:none;color:var(--coral);font-family:var(--mono);font-size:.85rem;padding:10px 14px;background:rgba(224,64,96,.08);border:1px solid rgba(224,64,96,.3);border-radius:8px;margin-bottom:14px;}
+#errBox.show{display:block;}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="back" href="index.html">← Index MJ</a>
+  <h1>🛰️ PLANIFICATEUR DE ROUTE</h1>
+  <div class="sub">FARHOLD OS · Calcul de route inter-systèmes, ravitaillement, coût — règles Mongoose Traveller 2e</div>
+</header>
+
+<main>
+
+  <div class="panel">
+    <h2>📥 Importer les systèmes du secteur</h2>
+    <div class="hint">
+      Format tableau markdown — une ligne par système. <b>Hex</b> au format Traveller CCRR (ex. 1332).
+      <b>Starport</b> : A/B/C/D/E/X. <b>Gazant</b> : oui/non. <b>Loi</b> : niveau de loi (0-9, optionnel).
+      <b>Tags</b> : mots-clés libres séparés par des virgules (optionnel — utile pour l'évitement par attribut).
+    </div>
+    <textarea id="importArea" placeholder="| Hex | Nom | Starport | Gazant | Loi | Tags |
+|-----|-----|----------|--------|-----|------|
+| 1332 | Nirton | X | non | 0 | zone-rouge |
+| 1901 | Flammarion | A | oui | 5 | |
+| 1615 | Datrillian | B | non | 3 | |"></textarea>
+    <div style="margin-top:10px;">
+      <button class="btn primary" id="btnImport">Charger les systèmes</button>
+      <span id="importStatus"></span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>🧭 Planifier une route</h2>
+    <div id="errBox"></div>
+    <div class="form-grid">
+      <div class="field"><label>Départ</label><select id="fFrom"></select></div>
+      <div class="field"><label>Arrivée</label><select id="fTo"></select></div>
+      <div class="field"><label>Cote de saut (J-)</label><input type="number" id="fJump" value="2" min="1" max="6"></div>
+      <div class="field"><label>Tonnage du vaisseau (dt)</label><input type="number" id="fTonnage" value="100" min="10"></div>
+      <div class="field"><label>Capacité réservoir (t)</label><input type="number" id="fFuelCap" value="20" min="0"></div>
+      <div class="field"><label>Carburant actuel (t)</label><input type="number" id="fFuelNow" value="20" min="0"></div>
+      <div class="field"><label>Optimiser par</label>
+        <select id="fOptimize">
+          <option value="jumps">Moins de sauts</option>
+          <option value="parsecs">Moins de parsecs</option>
+          <option value="cost">Coût le plus bas</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>+ Point de passage obligatoire</label>
+        <select id="fWaypointAdd"></select>
+        <div class="chip-row" id="waypointChips"></div>
+      </div>
+      <div class="field">
+        <label>+ Système à éviter</label>
+        <select id="fAvoidAdd"></select>
+        <div class="chip-row" id="avoidChips"></div>
+      </div>
+    </div>
+    <button class="btn primary" id="btnCompute" disabled>Calculer la route</button>
+  </div>
+
+  <div class="panel" id="routeResult">
+    <h2>📋 Résultat</h2>
+    <div class="route-summary" id="routeSummary"></div>
+    <table class="hops" id="hopsTable"></table>
+    <div id="routeSvgWrap"></div>
+  </div>
+
+</main>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════════════
+// GÉOMÉTRIE HEXAGONALE — implémentation originale, formule de
+// grille hexagonale générique (conversion offset→cube), pas issue
+// d'AutoJimmy ni d'aucun code tiers. Convention Traveller CCRR.
+// ════════════════════════════════════════════════════════════
+function offsetToCube(col, row) {
+  const x = col, z = row - (col - (col & 1)) / 2, y = -x - z;
+  return { x, y, z };
+}
+function hexDistance(x1, y1, x2, y2) {
+  const a = offsetToCube(x1, y1), b = offsetToCube(x2, y2);
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z));
+}
+function parseHex(h) { return { col: Math.floor(h / 100), row: h % 100 }; }
+function hexDist(hexA, hexB) {
+  const a = parseHex(hexA), b = parseHex(hexB);
+  return hexDistance(a.col, a.row, b.col, b.row);
+}
+
+// ════════════════════════════════════════════════════════════
+// RECHERCHE DE ROUTE — Dijkstra générique, poids selon le mode
+// d'optimisation choisi. Découpe en segments via les waypoints.
+// ════════════════════════════════════════════════════════════
+function findRoute(systems, fromId, toId, jumpRating, opts) {
+  opts = opts || {};
+  const avoid = new Set(opts.avoid || []);
+  const waypoints = opts.waypoints || [];
+  const weightFn = opts.weightFn || (() => 1);
+
+  const byId = new Map(systems.map(s => [s.id, s]));
+  function neighbors(id) {
+    const s = byId.get(id);
+    return systems.filter(o => o.id !== id && !avoid.has(o.id) &&
+      hexDist(s.hex, o.hex) <= jumpRating && hexDist(s.hex, o.hex) > 0
+    ).map(o => ({ id: o.id, d: hexDist(s.hex, o.hex) }));
+  }
+  function dijkstra(start, end) {
+    const distMap = new Map([[start, 0]]);
+    const prev = new Map();
+    const visited = new Set();
+    const queue = [start];
+    while (queue.length) {
+      queue.sort((a, b) => (distMap.get(a) ?? Infinity) - (distMap.get(b) ?? Infinity));
+      const u = queue.shift();
+      if (visited.has(u)) continue;
+      visited.add(u);
+      if (u === end) break;
+      for (const { id: v, d } of neighbors(u)) {
+        if (visited.has(v)) continue;
+        const w = weightFn(u, v, d);
+        const alt = (distMap.get(u) ?? Infinity) + w;
+        if (alt < (distMap.get(v) ?? Infinity)) {
+          distMap.set(v, alt); prev.set(v, u);
+          if (!queue.includes(v)) queue.push(v);
+        }
+      }
+    }
+    if (!distMap.has(end)) return null;
+    const path = [end];
+    let cur = end;
+    while (prev.has(cur)) { cur = prev.get(cur); path.unshift(cur); }
+    return { path, cost: distMap.get(end) };
+  }
+
+  const stops = [fromId, ...waypoints, toId];
+  let fullPath = [stops[0]];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const seg = dijkstra(stops[i], stops[i + 1]);
+    if (!seg) return null;
+    fullPath = fullPath.concat(seg.path.slice(1));
+  }
+  return { path: fullPath };
+}
+
+// ════════════════════════════════════════════════════════════
+// RAVITAILLEMENT — règles Mongoose Traveller Core publiques.
+// A/B : raffiné (Cr500/t) + brut (Cr100/t). C/D : brut seul.
+// E/X : rien (sauf gazant). Gazant présent : écopage gratuit.
+// ════════════════════════════════════════════════════════════
+function fuelOptions(system) {
+  const opts = [];
+  if (system.gasGiant) opts.push({ source: 'Écopage (gazant)', costPerTon: 0 });
+  if (system.starport === 'A' || system.starport === 'B') {
+    opts.push({ source: 'Starport — raffiné', costPerTon: 500 });
+    opts.push({ source: 'Starport — brut', costPerTon: 100 });
+  } else if (system.starport === 'C' || system.starport === 'D') {
+    opts.push({ source: 'Starport — brut', costPerTon: 100 });
+  }
+  return opts;
+}
+function cheapestFuel(system) {
+  const opts = fuelOptions(system);
+  if (!opts.length) return null;
+  return opts.reduce((a, b) => (a.costPerTon <= b.costPerTon ? a : b));
+}
+function fuelCostForHop(shipTonnage, parsecs, system) {
+  const tonsNeeded = shipTonnage * 0.1 * parsecs;
+  const cheapest = cheapestFuel(system);
+  if (!cheapest) return { tonsNeeded, impossible: true };
+  return { tonsNeeded, costPerTon: cheapest.costPerTon, totalCost: tonsNeeded * cheapest.costPerTon, source: cheapest.source };
+}
+
+function simulateFuel(path, byId, tonnage, fuelCap, fuelStart) {
+  let fuel = Math.min(fuelStart, fuelCap);
+  const steps = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const from = byId.get(path[i]), to = byId.get(path[i + 1]);
+    const d = hexDist(from.hex, to.hex);
+    const needed = tonnage * 0.1 * d;
+    let refueled = false, refuelAmount = 0, refuelCost = 0, refuelSource = null, blocked = false, blockedReason = '';
+
+    if (needed > fuelCap) {
+      blocked = true; blockedReason = 'capacité du réservoir insuffisante pour ce saut';
+    } else if (fuel < needed) {
+      const cheapest = cheapestFuel(from);
+      if (!cheapest) {
+        blocked = true; blockedReason = 'aucune source de carburant ici';
+      } else {
+        refueled = true;
+        refuelAmount = fuelCap - fuel; // on fait le plein en ravitaillant
+        refuelCost = refuelAmount * cheapest.costPerTon;
+        refuelSource = cheapest.source;
+        fuel += refuelAmount;
+      }
+    }
+    if (!blocked) fuel -= needed;
+    steps.push({ from, to, d, needed, refueled, refuelAmount, refuelCost, refuelSource, blocked, blockedReason, fuelAfter: fuel });
+  }
+  const totalCost = steps.reduce((s, x) => s + x.refuelCost, 0);
+  const refuelStops = steps.filter(x => x.refueled).length;
+  const blockedLegs = steps.filter(x => x.blocked).length;
+  return { steps, totalCost, refuelStops, blockedLegs };
+}
+
+// ════════════════════════════════════════════════════════════
+// IMPORT — parseur de tableau markdown (même esprit que l'Orrery)
+// ════════════════════════════════════════════════════════════
+function parseImport(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.startsWith('|'));
+  const systems = [];
+  let n = 0;
+  for (const line of lines) {
+    const cells = line.split('|').map(c => c.trim()).filter((c, i, arr) => !(i === 0 || i === arr.length - 1));
+    if (cells.length < 3) continue;
+    const hexRaw = cells[0];
+    if (!/^\d{3,4}$/.test(hexRaw) || hexRaw.toLowerCase() === 'hex') continue; // ignore l'en-tête et le séparateur
+    const hex = parseInt(hexRaw, 10);
+    const nom = cells[1] || ('Système ' + hex);
+    const starport = (cells[2] || 'X').toUpperCase();
+    const gasGiant = /^(oui|yes|y|true)$/i.test(cells[3] || '');
+    const loi = cells[4] !== undefined && cells[4] !== '' ? parseInt(cells[4], 10) : null;
+    const tags = (cells[5] || '').split(',').map(t => t.trim()).filter(Boolean);
+    systems.push({ id: 's' + (++n), hex, nom, starport, gasGiant, loi, tags });
+  }
+  return systems;
+}
+
+// ════════════════════════════════════════════════════════════
+// ÉTAT & UI
+// ════════════════════════════════════════════════════════════
+let SYSTEMS = [];
+let waypointIds = [];
+let avoidIds = [];
+
+function populateSelects() {
+  const opts = SYSTEMS.map(s => `<option value="${s.id}">${esc(s.nom)} (${String(s.hex).padStart(4,'0')})</option>`).join('');
+  document.getElementById('fFrom').innerHTML = opts;
+  document.getElementById('fTo').innerHTML = opts;
+  document.getElementById('fWaypointAdd').innerHTML = '<option value="">— ajouter —</option>' + opts;
+  document.getElementById('fAvoidAdd').innerHTML = '<option value="">— ajouter —</option>' + opts;
+  document.getElementById('btnCompute').disabled = SYSTEMS.length < 2;
+}
+function esc(s) { return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+document.getElementById('btnImport').onclick = () => {
+  const text = document.getElementById('importArea').value;
+  const status = document.getElementById('importStatus');
+  try {
+    SYSTEMS = parseImport(text);
+    if (SYSTEMS.length === 0) { status.textContent = '⚠ Aucun système reconnu — vérifie le format.'; return; }
+    status.textContent = `✓ ${SYSTEMS.length} système(s) chargé(s).`;
+    waypointIds = []; avoidIds = [];
+    renderChips();
+    populateSelects();
+    document.getElementById('routeResult').classList.remove('show');
+  } catch (e) {
+    status.textContent = '⚠ Erreur de lecture : ' + e.message;
+  }
+};
+
+document.getElementById('fWaypointAdd').onchange = function () {
+  if (this.value && !waypointIds.includes(this.value)) { waypointIds.push(this.value); renderChips(); }
+  this.value = '';
+};
+document.getElementById('fAvoidAdd').onchange = function () {
+  if (this.value && !avoidIds.includes(this.value)) { avoidIds.push(this.value); renderChips(); }
+  this.value = '';
+};
+function renderChips() {
+  const byId = new Map(SYSTEMS.map(s => [s.id, s]));
+  document.getElementById('waypointChips').innerHTML = waypointIds.map(id =>
+    `<span class="chip">${esc(byId.get(id).nom)}<button data-id="${id}" data-kind="wp">✕</button></span>`).join('');
+  document.getElementById('avoidChips').innerHTML = avoidIds.map(id =>
+    `<span class="chip avoid">${esc(byId.get(id).nom)}<button data-id="${id}" data-kind="av">✕</button></span>`).join('');
+  document.querySelectorAll('.chip button').forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.kind === 'wp') waypointIds = waypointIds.filter(x => x !== b.dataset.id);
+      else avoidIds = avoidIds.filter(x => x !== b.dataset.id);
+      renderChips();
+    };
+  });
+}
+
+document.getElementById('btnCompute').onclick = () => {
+  const errBox = document.getElementById('errBox');
+  errBox.classList.remove('show');
+  const fromId = document.getElementById('fFrom').value;
+  const toId = document.getElementById('fTo').value;
+  const jumpRating = parseInt(document.getElementById('fJump').value, 10) || 1;
+  const tonnage = parseFloat(document.getElementById('fTonnage').value) || 100;
+  const fuelCap = parseFloat(document.getElementById('fFuelCap').value) || (tonnage * 0.1 * jumpRating);
+  const fuelNow = parseFloat(document.getElementById('fFuelNow').value);
+  const fuelStart = isNaN(fuelNow) ? fuelCap : fuelNow;
+  const mode = document.getElementById('fOptimize').value;
+
+  if (fromId === toId) { errBox.textContent = 'Départ et arrivée identiques.'; errBox.classList.add('show'); return; }
+
+  const byId = new Map(SYSTEMS.map(s => [s.id, s]));
+  let weightFn;
+  if (mode === 'parsecs') weightFn = (a, b, d) => d;
+  else if (mode === 'cost') weightFn = (a, b, d) => {
+    const f = fuelCostForHop(tonnage, d, byId.get(a));
+    return f.impossible ? 999999 : (f.totalCost || 0.01); // pénalise fortement un ravitaillement impossible
+  };
+  else weightFn = () => 1; // sauts
+
+  const route = findRoute(SYSTEMS, fromId, toId, jumpRating, { avoid: avoidIds, waypoints: waypointIds, weightFn });
+  if (!route) {
+    errBox.textContent = '⚠ Aucune route trouvée avec ces contraintes (portée de saut, points à éviter, ou passage obligatoire hors de portée).';
+    errBox.classList.add('show');
+    document.getElementById('routeResult').classList.remove('show');
+    return;
+  }
+  renderResult(route.path, tonnage, fuelCap, fuelStart);
+};
+
+function renderResult(path, tonnage, fuelCap, fuelStart) {
+  const byId = new Map(SYSTEMS.map(s => [s.id, s]));
+  let totalParsecs = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    totalParsecs += hexDist(byId.get(path[i]).hex, byId.get(path[i + 1]).hex);
+  }
+  const weeks = path.length - 1; // 1 semaine par saut, règle standard
+
+  // Simulation réelle du réservoir sur toute la route (voir simulateFuel) :
+  // ravitaille seulement quand nécessaire, jamais au-delà de la capacité,
+  // tient compte du carburant déjà à bord au départ. Le CHOIX de route
+  // reste basé sur les modes d'optimisation (sauts/parsecs/coût estimé
+  // saut-par-saut) — cette simulation calcule ce qui se passe VRAIMENT
+  // au réservoir une fois la route connue.
+  const sim = simulateFuel(path, byId, tonnage, fuelCap, fuelStart);
+
+  document.getElementById('routeSummary').innerHTML = `
+    <div class="stat"><div class="v">${path.length - 1}</div><div class="k">SAUTS</div></div>
+    <div class="stat"><div class="v">${totalParsecs}</div><div class="k">PARSECS</div></div>
+    <div class="stat"><div class="v">${weeks}</div><div class="k">SEMAINES</div></div>
+    <div class="stat"><div class="v">${sim.blockedLegs ? '⚠' : 'Cr' + sim.totalCost.toLocaleString('fr-CA')}</div><div class="k">CARBURANT ${sim.blockedLegs ? '(' + sim.blockedLegs + ' étape(s) bloquée(s))' : '(' + sim.refuelStops + ' ravitaillement(s))'}</div></div>
+  `;
+
+  const tbl = document.getElementById('hopsTable');
+  tbl.innerHTML = '<tr><th>#</th><th>De</th><th>Vers</th><th>Distance</th><th>Ravitaillement</th><th>Coût</th><th>Réservoir après</th></tr>' +
+    sim.steps.map((r, i) => `
+      <tr class="${r.blocked ? 'impossible' : ''}">
+        <td>${i + 1}</td>
+        <td>${esc(r.from.nom)}</td>
+        <td>${esc(r.to.nom)}${waypointIds.includes(r.to.id) ? '<span class="waypoint-tag">★ waypoint</span>' : ''}</td>
+        <td>${r.d} pc</td>
+        <td>${r.blocked ? '⚠ ' + esc(r.blockedReason) + ' — planifie autrement'
+             : (r.refueled ? 'Plein — ' + esc(r.refuelSource) + ' (+' + r.refuelAmount.toFixed(1) + ' t)' : 'Déjà assez à bord')}</td>
+        <td>${r.blocked ? '—' : (r.refueled ? 'Cr' + r.refuelCost.toLocaleString('fr-CA') : 'Cr0')}</td>
+        <td>${r.blocked ? '—' : r.fuelAfter.toFixed(1) + ' / ' + fuelCap.toFixed(1) + ' t'}</td>
+      </tr>`).join('');
+
+  drawRouteMap(path.map(id => byId.get(id)));
+  document.getElementById('routeResult').classList.add('show');
+}
+
+function drawRouteMap(stops) {
+  const w = 900, h = 260, pad = 40;
+  const cols = stops.map(s => Math.floor(s.hex / 100)), rows = stops.map(s => s.hex % 100);
+  const minC = Math.min(...cols), maxC = Math.max(...cols), minR = Math.min(...rows), maxR = Math.max(...rows);
+  const spanC = Math.max(maxC - minC, 1), spanR = Math.max(maxR - minR, 1);
+  function pos(s) {
+    const c = Math.floor(s.hex / 100), r = s.hex % 100;
+    return {
+      x: pad + ((c - minC) / spanC) * (w - 2 * pad),
+      y: pad + ((r - minR) / spanR) * (h - 2 * pad)
+    };
+  }
+  const pts = stops.map(pos);
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;">`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    svg += `<line x1="${pts[i].x}" y1="${pts[i].y}" x2="${pts[i+1].x}" y2="${pts[i+1].y}" stroke="#00c8ff" stroke-width="2" stroke-dasharray="4,3" opacity="0.7"/>`;
+  }
+  stops.forEach((s, i) => {
+    const p = pts[i];
+    const isWp = waypointIds.includes(s.id);
+    const color = i === 0 ? '#00ff88' : (i === stops.length - 1 ? '#ff8040' : (isWp ? '#ffaa00' : '#c080ff'));
+    svg += `<circle cx="${p.x}" cy="${p.y}" r="7" fill="${color}" stroke="#020912" stroke-width="2"/>`;
+    svg += `<text x="${p.x}" y="${p.y - 14}" text-anchor="middle" fill="#b8d0e8" font-family="JetBrains Mono, monospace" font-size="11">${esc(s.nom)}</text>`;
+  });
+  svg += '</svg>';
+  document.getElementById('routeSvgWrap').innerHTML = svg;
+}
+</script>
+</body>
+</html>

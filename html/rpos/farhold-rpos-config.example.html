@@ -1,0 +1,72 @@
+<!--
+  Farhold OS — RPOS campaign config (EXAMPLE)
+  ============================================
+  This is loaded BEFORE rpos-core.js on every page that needs RPOS
+  (chat, mail, widgets, notifications). It's a plain inline <script>,
+  not a fetch()'d JSON file — several RPOS modules read this
+  synchronously at parse time, so it must be available immediately.
+
+  HOW TO USE:
+  1. Copy this file's <script> block into your own campaign config
+     (e.g. a shared partial included at the top of every page's <head>,
+     right before rpos-core.js and any other RPOS module scripts).
+  2. Replace the example roster below with your own player characters.
+  3. Generate real tokens for pjTokens (any random 12-char string is
+     fine — see note below, these are not cryptographic secrets).
+
+  Keys:
+    pjRoster    — id → { name, color, email } for every PC + the GM ("mj")
+    hiddenPjIds — PC ids to hide from OTHER players' lists (chat/mail
+                  recipient pickers) until a narrative reveal. Always
+                  visible to the GM. Leave as [] if you don't need this.
+    pjTokens    — id → RPOS access token. These are shared via
+                  player-facing URLs (Discord DM, etc.), not meant to
+                  be cryptographically secure — just unique per player
+                  so each PC's RPOS session is isolated. Generate with
+                  e.g. `openssl rand -hex 6` for a 12-char token.
+    mjToken     — the GM's own RPOS/Antinet access token. Must match the
+                  "mj" entry's token in /data/campaign_config.json on the
+                  server (see docs/INSTALL.md) — this is how MJ-only
+                  pages (mj_rpos_overlay.js, antinet.html, rpos-direct.html)
+                  authenticate to the API. nginx Basic Auth on /mj/ should
+                  already restrict page access; this token is the
+                  second layer, for the API calls those pages make.
+    npcPresets  — optional list of { id, display, email_hint } for the
+                  GM's quick-impersonation menu in chat (rpos-mj-chat.js).
+                  Leave empty/omitted to just use free-text impersonation.
+-->
+<script>
+  window.FarholdConfig = {
+    pjRoster: {
+      alice:  { name: 'Alice',        color: '#00c8ff', email: 'alice@ship.iiss' },
+      bob:    { name: 'Bob Ashford',  color: '#ffaa00', email: 'bob.ashford@ship.iiss' },
+      corin:  { name: 'Corin Vale',   color: '#ff8040', email: 'corin@ship.iiss' },
+      selene: { name: 'Dr. Selene Rho', color: '#00ff88', email: 's.rho@ship.iiss' },
+      finn:   { name: 'Finn Okoro',   color: '#e04060', email: 'f.okoro@ship.iiss' },
+      mj:     { name: 'MJ',           color: '#ffaa00', email: 'mj@campaign.local' },
+    },
+
+    // Example: a PC who joins later / has a secret identity, hidden
+    // from other players' chat & mail recipient lists until revealed.
+    hiddenPjIds: [],
+
+    // Generate a real, unique token per PC before deploying — never
+    // reuse these example values.
+    pjTokens: {
+      alice:  'REPLACE_ME_1',
+      bob:    'REPLACE_ME_2',
+      corin:  'REPLACE_ME_3',
+      selene: 'REPLACE_ME_4',
+      finn:   'REPLACE_ME_5',
+    },
+
+    // Must be the SAME value as the "mj" entry's token in
+    // /data/campaign_config.json on the server.
+    mjToken: 'REPLACE_ME_MJ_TOKEN',
+
+    // Optional — quick-impersonation presets for the GM chat console.
+    npcPresets: [
+      { id: 'contact-1', display: 'Mission Contact', email_hint: 'contact@faction.imp' },
+    ],
+  };
+</script>

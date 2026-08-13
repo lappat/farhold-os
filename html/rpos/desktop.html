@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2713%27%20fill%3D%27%23020912%27%20stroke%3D%27%230a1e34%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2736%27%20r%3D%277%27%20fill%3D%27%2300ff88%27/%3E%3Cpath%20d%3D%27M18%2026%20a20%2020%200%200%201%2028%200%20M12%2018%20a28%2028%200%200%201%2040%200%27%20fill%3D%27none%27%20stroke%3D%27%2300ff88%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RPOS — Bureau</title>
+<link rel="stylesheet" href="css/rpos.css?v=20260713">
+</head>
+<body>
+
+<div class="rpos-desktop">
+  <div class="rpos-desktop-header">
+    <div class="rpos-desktop-welcome">Bienvenue</div>
+    <div class="rpos-desktop-username" id="user-name">—</div>
+    <div class="rpos-desktop-meta" id="user-meta">—</div>
+  </div>
+
+  <div class="rpos-apps">
+    <a class="rpos-app" href="mail.html">
+      <div class="rpos-app-icon">✉</div>
+      <div class="rpos-app-name">Mail</div>
+      <div class="rpos-app-badge rpos-hidden" id="mail-badge">0</div>
+    </a>
+
+    <a class="rpos-app" href="chat.html">
+      <div class="rpos-app-icon">💬</div>
+      <div class="rpos-app-name">Chat</div>
+      <div class="rpos-app-badge rpos-hidden" id="chat-badge">0</div>
+    </a>
+
+    <a class="rpos-app rpos-app-disabled" href="#">
+      <div class="rpos-app-icon">📁</div>
+      <div class="rpos-app-name">Fichiers</div>
+    </a>
+
+    <a class="rpos-app rpos-app-disabled" href="#">
+      <div class="rpos-app-icon">🌐</div>
+      <div class="rpos-app-name">Datanet</div>
+    </a>
+
+    <a class="rpos-app" href="#" id="mj-app" style="display:none;">
+      <div class="rpos-app-icon">🛠</div>
+      <div class="rpos-app-name">Console MJ</div>
+    </a>
+
+    <a class="rpos-app" href="#" id="logout-app">
+      <div class="rpos-app-icon">⏻</div>
+      <div class="rpos-app-name">Quitter</div>
+    </a>
+  </div>
+</div>
+
+<script src="js/rpos-tab-notify.js?v=20260604"></script>
+<script src="js/rpos-core.js?v=20260601"></script>
+<script>
+(function() {
+  if (!RPOS.init()) return; // requireAuth -> redirige si pas de session
+
+  const s = RPOS.session;
+  const info = RPOS.pjInfo(s.pj_id);
+
+  // Header
+  document.getElementById('user-name').textContent = s.display_name || info.name;
+  document.getElementById('user-name').style.color = info.color;
+  document.getElementById('user-meta').innerHTML =
+    RPOS.escapeHtml(s.email) + ' · ' +
+    (s.is_mj ? 'ACCÈS MJ COMPLET' : 'ÉQUIPAGE — Le Gull');
+
+  // App MJ visible uniquement si MJ
+  if (s.is_mj) {
+    const mjApp = document.getElementById('mj-app');
+    mjApp.style.display = '';
+    mjApp.href = '/mj/rpos.html';
+  }
+
+  // Logout
+  document.getElementById('logout-app').addEventListener('click', (e) => {
+    e.preventDefault();
+    if (confirm('Quitter RPOS et se déconnecter ?')) {
+      RPOS.logout();
+    }
+  });
+
+  // État unread combiné (pour notification onglet)
+  let _mailUnread = 0;
+  let _chatUnread = 0;
+  let _lastTotalUnread = 0;
+
+  function updateTabNotify() {
+    const total = _mailUnread + _chatUnread;
+    if (window.RPOSTabNotify) {
+      // Flash si nouveau message détecté
+      if (total > _lastTotalUnread) {
+        window.RPOSTabNotify.setUnread(total);
+        window.RPOSTabNotify.flash(2500);
+      } else {
+        window.RPOSTabNotify.setUnread(total);
+      }
+    }
+    _lastTotalUnread = total;
+  }
+
+  // Polling mail badge
+  async function refreshMailBadge() {
+    try {
+      const data = await RPOS.api('/rpos/mail/inbox');
+      const unread = (data.messages || []).filter(m => {
+        const reads = m.read_by || [];
+        return !reads.includes(s.pj_id);
+      }).length;
+      _mailUnread = unread;
+      const badge = document.getElementById('mail-badge');
+      if (unread > 0) {
+        badge.textContent = unread > 99 ? '99+' : unread;
+        badge.classList.remove('rpos-hidden');
+      } else {
+        badge.classList.add('rpos-hidden');
+      }
+      updateTabNotify();
+    } catch (e) { /* silent */ }
+  }
+  refreshMailBadge();
+
+  // Polling chat badge (Phase 3)
+  async function refreshChatBadge() {
+    try {
+      const data = await RPOS.api('/rpos/chat/threads');
+      const total = (data.threads || []).reduce((acc, t) => acc + (t.unread || 0), 0);
+      _chatUnread = total;
+      const badge = document.getElementById('chat-badge');
+      if (total > 0) {
+        badge.textContent = total > 99 ? '99+' : total;
+        badge.classList.remove('rpos-hidden');
+      } else {
+        badge.classList.add('rpos-hidden');
+      }
+      updateTabNotify();
+    } catch (e) { /* silent */ }
+  }
+  refreshChatBadge();
+
+  // Long-poll : si nouveau mail arrive, refresh le badge
+  RPOS.subscribe('mail', () => {
+    refreshMailBadge();
+  });
+
+  // Long-poll chat : refresh le badge chat sur tout événement
+  RPOS.subscribe('chat', () => {
+    refreshChatBadge();
+  });
+})();
+</script>
+
+</body>
+</html>

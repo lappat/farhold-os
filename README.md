@@ -60,7 +60,7 @@ It was built over a long-running Mongoose Traveller 2E campaign and battle-teste
 ## 🚀 Quick Start
 
 ```bash
-git clone https://github.com/lappat/farhold-os.git
+git clone https://github.com/yourname/farhold-os.git
 cd farhold-os
 cp .env.example .env        # fill in your API keys and data path
 docker compose up -d
