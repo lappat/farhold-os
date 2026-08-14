@@ -1,0 +1,64 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax-and-secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check syntax of all .js files
+        run: |
+          set -e
+          fail=0
+          while IFS= read -r -d '' f; do
+            if ! node --check "$f" 2>/tmp/err; then
+              echo "::error file=$f::$(cat /tmp/err)"
+              fail=1
+            fi
+          done < <(find . -name "*.js" \
+            -not -path "./node_modules/*" \
+            -not -path "*/node_modules/*" \
+            -print0)
+          exit $fail
+
+      - name: Check syntax of inline <script> blocks in .html files
+        run: |
+          set -e
+          python3 - <<'PYEOF'
+          import re, subprocess, sys, glob
+
+          fail = 0
+          for path in glob.glob("html/**/*.html", recursive=True):
+              with open(path, encoding="utf-8", errors="ignore") as f:
+                  content = f.read()
+              # Strip HTML comments first — otherwise a doc comment that
+              # merely *mentions* "<script>" (e.g. explaining how to use
+              # one) gets misread as a real opening tag.
+              content = re.sub(r"<!--.*?-->", "", content, flags=re.DOTALL)
+              scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", content, re.DOTALL)
+              if not scripts:
+                  continue
+              combined = "\n//---\n".join(scripts)
+              tmp = "/tmp/_inline_check.js"
+              with open(tmp, "w", encoding="utf-8") as out:
+                  out.write(combined)
+              result = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+              if result.returncode != 0:
+                  print(f"::error file={path}::{result.stderr.strip()}")
+                  fail = 1
+
+          sys.exit(fail)
+          PYEOF
+
+      - name: Run secret/branding audit (report only, does not fail the build)
+        run: python3 tools/audit_repo.py . || true
