@@ -141,7 +141,11 @@ Tracked as [GitHub Issues](../../issues) so they're easier to pick up and discus
 
 ## 🤝 Contributing
 
-Issues and PRs welcome — especially genericized versions of the GM toolkit tools listed above. This started as a one-GM passion project, so expect some rough edges — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the patterns to follow before submitting changes.
+Issues and PRs welcome — especially genericized versions of the GM toolkit tools listed above. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the workflow and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the patterns to follow.
+
+## 🔒 Security
+
+Self-hosted, home-use threat model — see [`SECURITY.md`](SECURITY.md) before exposing this beyond your own network, and for how to report a vulnerability.
 
 ## 📜 License
 
