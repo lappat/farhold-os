@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "description": "State sync server for Farhold OS — real-time campaign tools for tabletop RPGs",
   "main": "server.js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lappat/farhold-os.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "express": "^4.18.2"
   }

@@ -16,13 +16,23 @@ services:
     # which proxy_passes to http://farhold-api:3000).
     expose:
       - "3000"
+    healthcheck:
+      # Reuses the existing GET /health route (see server.js) — no extra
+      # code needed. `wget` comes from busybox, already present in the
+      # node:*-alpine base image.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   nginx:
     image: nginx:stable-alpine
     container_name: farhold-nginx
     restart: unless-stopped
     depends_on:
-      - farhold-api
+      farhold-api:
+        condition: service_healthy
     ports:
       - "${HTTP_PORT:-8765}:80"
     volumes:

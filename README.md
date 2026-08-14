@@ -9,6 +9,7 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-green.svg)]()
 [![Self-hosted](https://img.shields.io/badge/deploy-self--hosted-orange.svg)]()
 [![Status](https://img.shields.io/badge/status-active--development-yellow.svg)]()
+[![CI](https://github.com/lappat/farhold-os/actions/workflows/ci.yml/badge.svg)](https://github.com/lappat/farhold-os/actions/workflows/ci.yml)
 
 [Features](#-features) · [What's in this repo](#-whats-actually-in-this-repo) · [Quick Start](#-quick-start) · [Architecture](#-architecture) · [Roadmap](#-roadmap)
 
@@ -118,10 +119,13 @@ Full technical writeup, including the debugging lessons that shaped these patter
 farhold-os/
 ├── docker-compose.yml # Two services: farhold-api + nginx, ready to run
 ├── .env.example        # Copy to .env and fill in before first run
+├── .github/
+│   └── workflows/ci.yml # Syntax + secret-audit checks on every push/PR
 ├── server/           # Express API, sync engine, RPOS + Antinet modules
 ├── html/              # GM console, player pages, RPOS client, shared overlays
 ├── examples/
 │   └── demo-campaign/ # Working combat tracker example (config-driven pattern)
+├── tools/              # Audit/inventory scripts — run before every push
 ├── docs/              # Install guide, architecture notes
 ├── nginx.conf          # Reference reverse-proxy config
 └── .gitignore
@@ -131,11 +135,7 @@ farhold-os/
 
 ## 🗺️ Roadmap
 
-- [ ] Genericized dashboard example (currently GM-toolkit-only, see table above)
-- [ ] Genericized encounter generator example
-- [ ] Per-character direct dossier access from player character sheets
-- [ ] Adventure manager: focus/archive/edit tooling for multi-adventure campaigns
-- [ ] Optional Obsidian/vault export module (removed from core — see `docs/ARCHITECTURE.md`)
+Tracked as [GitHub Issues](../../issues) so they're easier to pick up and discuss — see the issue tracker for the current list (genericized dashboard/encounter-generator examples, per-character dossier access, adventure manager tooling, optional Obsidian export module).
 
 ---
 

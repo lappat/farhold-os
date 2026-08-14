@@ -143,7 +143,28 @@ players, double-check `/data/campaign_narrative.json` and
 a warning (`console.warn`) and falls back to the demo set on any parse
 error, so check your container logs first.
 
-## 6. Optional: Antinet seed content
+## 6. Back up your data
+
+Everything that makes your campaign *yours* — the roster, chat history,
+mail, Antinet notes, session state — lives in the `DATA_PATH` folder you
+set in `.env`. None of it is in this git repo (it's gitignored on
+purpose, see `.gitignore`), which means **git gives you zero protection
+against losing it**.
+
+Back up that folder like you would any other irreplaceable data:
+
+- A simple cron job (or a Synology/DSM scheduled task) running
+  `tar czf backup-$(date +%F).tar.gz $DATA_PATH` on a schedule is enough
+  for most home setups
+- Keep at least one copy off the same physical machine — a NAS backup
+  that only lives on the NAS doesn't protect against drive failure
+- Test the restore once, before you need it for real. A backup you've
+  never restored from is a hope, not a backup.
+
+There's no built-in backup tooling in this repo (yet — see the roadmap)
+so this part is on you.
+
+## 7. Optional: Antinet seed content
 
 `server/antinet_seed_data.js` ships with a small generic example (a demo
 PC, an example faction, an example NPC and mission thread) so the
