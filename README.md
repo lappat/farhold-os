@@ -11,7 +11,7 @@
 [![Status](https://img.shields.io/badge/status-active--development-yellow.svg)]()
 [![CI](https://github.com/lappat/farhold-os/actions/workflows/ci.yml/badge.svg)](https://github.com/lappat/farhold-os/actions/workflows/ci.yml)
 
-[Features](#-features) · [What's in this repo](#-whats-actually-in-this-repo) · [Quick Start](#-quick-start) · [Architecture](#-architecture) · [Roadmap](#-roadmap)
+[Features](#-features) · [What's in this repo](#-whats-actually-in-this-repo) · [Quick Start](#-quick-start) · [Architecture](#architecture) · [Roadmap](#roadmap)
 
 </div>
 
@@ -101,6 +101,7 @@ Then open `examples/demo-campaign/combat.html` to see the config-driven pattern 
 
 ---
 
+<a name="architecture"></a>
 ## 🏗️ Architecture
 
 The engine is built around a few core patterns worth knowing before you dig in:
@@ -133,6 +134,7 @@ farhold-os/
 
 ---
 
+<a name="roadmap"></a>
 ## 🗺️ Roadmap
 
 Tracked as [GitHub Issues](../../issues) so they're easier to pick up and discuss — see the issue tracker for the current list (genericized dashboard/encounter-generator examples, per-character dossier access, adventure manager tooling, optional Obsidian export module).
